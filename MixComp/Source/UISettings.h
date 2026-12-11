@@ -3,7 +3,7 @@
 #include <cmath>
 
 namespace mixcomp {
-inline constexpr int editorWidth=664;
+inline constexpr int editorWidth=644;
 inline constexpr int editorHeight=344;
 inline constexpr double editorAspect=static_cast<double>(editorWidth)/editorHeight;
 inline int heightForWidth(int width) noexcept {return juce::roundToInt(width/editorAspect);}
@@ -12,20 +12,6 @@ inline float meterBlend(float blendAt30Hz,double elapsedMs) noexcept {
     return static_cast<float>(-std::expm1(std::log1p(-blendAt30Hz)*elapsedMs*.03));
 }
 
-// A readable peak value for each 400 ms window; meter bars keep their fast ballistics.
-struct MeterReadout {
-    float value=-200.0f,pending=-200.0f;
-    double elapsed=0;
-    void reset(float db=-200.0f) noexcept {value=db;pending=-200.0f;elapsed=0;}
-    void update(float db,double elapsedMs,bool active) noexcept {
-        if(!active){reset();return;}
-        pending=std::max(pending,std::isfinite(db)?db:-200.0f);
-        elapsed+=std::max(0.0,elapsedMs);
-        if(elapsed>=400.0){value=pending;pending=-200.0f;elapsed=std::fmod(elapsed,400.0);}
-    }
-};
-
-inline juce::String meterText(float db) {return !std::isfinite(db)||db<=-140?juce::String::fromUTF8("−∞"):juce::String(db,1);}
 }
 
 // UI-only preferences. Never called from the audio thread or stored in presets.
@@ -41,13 +27,16 @@ public:
     bool save() {
         if(!dirty)return true;
         juce::XmlElement xml("MixCompUI");xml.setAttribute("width",width);
+        xml.setAttribute("baseWidth",mixcomp::editorWidth);
         if(settingsFile.getParentDirectory().createDirectory().failed()||!settingsFile.replaceWithText(xml.toString()))return false;
         modified=settingsFile.getLastModificationTime();dirty=false;return true;
     }
     void reload() {
         if(dirty)return;
         if(auto xml=juce::XmlDocument::parse(settingsFile))if(xml->hasTagName("MixCompUI")){
-            const auto value=juce::jlimit(mixcomp::editorWidth,2*mixcomp::editorWidth,xml->getIntAttribute("width",mixcomp::editorWidth));
+            const auto baseWidth=std::max(1,xml->getIntAttribute("baseWidth",664));
+            const auto zoom=juce::jlimit(1.0,2.0,static_cast<double>(xml->getIntAttribute("width",baseWidth))/baseWidth);
+            const auto value=juce::roundToInt(mixcomp::editorWidth*zoom);
             if(value!=width){width=value;sendChangeMessage();}
         }
         modified=settingsFile.getLastModificationTime();

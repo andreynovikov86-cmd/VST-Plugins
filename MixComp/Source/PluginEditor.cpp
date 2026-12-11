@@ -5,9 +5,12 @@ namespace {
 const juce::Colour background{0xff1b1d20}, panel{0xff23262a}, display{0xff141719};
 const juce::Colour text{0xffeceeee}, muted{0xffa7afb4}, grid{0xff2c3236}, accent{0xff49def2};
 const juce::Colour track{0xff465057}, selected{0xff20363c};
-const juce::Rectangle<float> displayBounds{11,50,642,146}, curveBounds{469,87,102,98};
-const juce::Rectangle<int> modeBounds{452,13,201,24}, channelBounds{356,13,60,24};
-const std::array<juce::Rectangle<int>,2> gaugeBounds{{{584,87,33,98},{617,87,33,98}}};
+constexpr int panelWidth=mixcomp::editorWidth-22;
+constexpr int gainReadoutHeight=15;
+constexpr double gainTaper=1.8;
+const juce::Rectangle<float> displayBounds{11,50,panelWidth,146}, curveBounds{469,87,102,98};
+const juce::Rectangle<int> modeBounds{mixcomp::editorWidth-212,13,201,24}, channelBounds{mixcomp::editorWidth-308,13,60,24};
+const std::array<juce::Rectangle<int>,2> gaugeBounds{{{584,75,24,115},{608,75,24,115}}};
 
 juce::Font font(float size,bool bold=false) {
     return juce::Font(juce::FontOptions(size,bold?juce::Font::bold:juce::Font::plain));
@@ -33,6 +36,17 @@ void drawArrow(juce::Graphics& g,float x,float y) {
     g.setColour(muted);
     g.strokePath(arrow,juce::PathStrokeType(1));
 }
+}
+
+// Let short moves near unity make small gain changes without changing host automation positions.
+double MixCompEditor::GainSlider::proportionOfLengthToValue(double position) {
+    const auto travel=2.0*position-1.0;
+    return getMaximum()*std::copysign(std::expm1(gainTaper*std::abs(travel)),travel)/std::expm1(gainTaper);
+}
+
+double MixCompEditor::GainSlider::valueToProportionOfLength(double value) {
+    const auto travel=std::log1p((std::abs(value)/getMaximum())*std::expm1(gainTaper))/gainTaper;
+    return .5+.5*std::copysign(travel,value);
 }
 
 MixCompLook::MixCompLook() {
@@ -80,7 +94,7 @@ juce::Slider::SliderLayout MixCompLook::getSliderLayout(juce::Slider& slider) {
     if(slider.getComponentID()=="filter")
         return {{0,1,25,25},{26,13,bounds.getWidth()-26,13}};
     if(dynamic_cast<MixCompEditor::GainSlider*>(&slider)!=nullptr)
-        return {bounds,{}};
+        return {bounds.withTrimmedBottom(gainReadoutHeight),{}};
     return juce::LookAndFeel_V4::getSliderLayout(slider);
 }
 void MixCompLook::drawComboBox(juce::Graphics& g,int width,int height,bool,int,int,int,int,juce::ComboBox& box) {
@@ -122,20 +136,41 @@ void MixCompLook::drawLinearSlider(juce::Graphics& g,int x,int y,int width,int h
         return;
     }
     const auto cx=static_cast<float>(x)+static_cast<float>(width)*.5f;
-    const auto top=static_cast<float>(y),bottom=static_cast<float>(y+height);
-    const auto fill=(bottom-top)*juce::jlimit(0.0f,1.0f,(meter->peak+60)/60);
-    g.setColour(juce::Colour(0xff262c30));
-    g.fillRoundedRectangle(cx-4,top,8,bottom-top,2);
-    if(fill>.1f) {
+    constexpr float trackWidth=3.5f;
+    const auto top=static_cast<float>(y)+2;
+    const auto bottom=static_cast<float>(y+height)-2;
+    const auto levelY=[top,bottom](float db) {
+        return juce::jmap(juce::jlimit(-60.0f,24.0f,db),-60.0f,24.0f,bottom,top);
+    };
+    const auto rmsY=levelY(meter->rms);
+    const auto peakY=levelY(meter->peak);
+    g.setColour(juce::Colour(0xff303336));
+    g.fillRect(cx-trackWidth*.5f,top,trackWidth,bottom-top);
+    const auto unityY=static_cast<float>(y)+static_cast<float>(height)*.5f;
+    g.setColour(muted.withAlpha(.62f));
+    g.fillRect(cx-10.0f,unityY-.45f,2.5f,.9f);
+    g.fillRect(cx+7.5f,unityY-.45f,2.5f,.9f);
+    if(rmsY<bottom) {
+        constexpr float inwardLength=9.5f;
+        g.setColour(juce::Colour(0xff6a7074));
+        g.fillRect(cx-trackWidth*.5f,rmsY,trackWidth,bottom-rmsY);
         g.setColour(accent);
-        g.fillRoundedRectangle(cx-4,bottom-fill,8,fill,2);
-        g.setColour(juce::Colour(0xffb4f0f7));
-        g.fillRect(cx-3.5f,bottom-fill,7.0f,juce::jmin(1.0f,fill));
+        g.fillRect(cx-(meter->isLeftMeter?trackWidth*.5f:inwardLength),rmsY-.65f,trackWidth*.5f+inwardLength,1.3f);
     }
+    if(peakY<bottom) {
+        g.setColour(muted);
+        g.fillRect(cx-trackWidth*.5f,peakY-.5f,trackWidth,1.0f);
+    }
+
+    const auto handleY=juce::jmap(position,static_cast<float>(y),static_cast<float>(y+height),top,bottom);
     g.setColour(display);
-    g.fillRoundedRectangle(cx-8,position-2,16,4,1.5f);
+    g.fillRoundedRectangle(cx-8,handleY-2,16,4,1.5f);
     g.setColour(text);
-    g.fillRoundedRectangle(cx-7,position-1,14,2,1);
+    g.fillRoundedRectangle(cx-7,handleY-1,14,2,1);
+
+    g.setFont(font(10));
+    g.setColour(muted);
+    g.drawText(slider.getTextFromValue(slider.getValue()),x,y+height,width,gainReadoutHeight,juce::Justification::centred);
 }
 
 void MixCompLook::drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour&,bool over,bool down) {
@@ -255,13 +290,13 @@ MixCompEditor::MixCompEditor(MixCompProcessor& owner):AudioProcessorEditor(owner
         slider->setName(slider==&input?"Input Gain":"Output Gain");
         slider->setSliderSnapsToMousePosition(false);
         slider->setDoubleClickReturnValue(true,0);
-        slider->setMouseDragSensitivity(gaugeBounds[0].getHeight());
+        slider->setMouseDragSensitivity(gaugeBounds[0].getHeight()-gainReadoutHeight);
         content.addAndMakeVisible(*slider);
     }
     inputAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(comp.parameters,"input",input);
     outputAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(comp.parameters,"output",output);
     for(auto* slider:{&input,&output})
-        slider->textFromValueFunction=[](double value){return juce::String(value,1)+" dB";};
+        slider->textFromValueFunction=[](double value){return juce::String(value,1);};
     lastMeterBlock=comp.meterBlockCount.load(std::memory_order_acquire);
     for(size_t channel=0;channel<needles.size();++channel) {
         needles[channel]=comp.reductionMeter[channel].load(std::memory_order_relaxed);
@@ -269,8 +304,8 @@ MixCompEditor::MixCompEditor(MixCompProcessor& owner):AudioProcessorEditor(owner
     }
     input.peak=comp.inputMeter.load(std::memory_order_relaxed);
     output.peak=comp.outputMeter.load(std::memory_order_relaxed);
-    inputReadout.reset(input.peak);
-    outputReadout.reset(output.peak);
+    input.rms=comp.inputRmsMeter.load(std::memory_order_relaxed);
+    output.rms=comp.outputRmsMeter.load(std::memory_order_relaxed);
 
     setConstrainer(&bounds);
     setResizable(true,true);
@@ -468,8 +503,8 @@ void MixCompEditor::timerCallback() {
     }
     input.peak=active?comp.inputMeter.load(std::memory_order_relaxed):-200.0f;
     output.peak=active?comp.outputMeter.load(std::memory_order_relaxed):-200.0f;
-    inputReadout.update(input.peak,elapsed,active);
-    outputReadout.update(output.peak,elapsed,active);
+    input.rms=active?comp.inputRmsMeter.load(std::memory_order_relaxed):-200.0f;
+    output.rms=active?comp.outputRmsMeter.load(std::memory_order_relaxed):-200.0f;
     repaint(0,0,getWidth(),juce::roundToInt(197*contentScale));
 }
 
@@ -493,15 +528,19 @@ void MixCompEditor::resized() {
         modeButtons[index].setBounds(modeBounds.getX()+2+66*static_cast<int>(index),15,65,20);
     channelButtons[0].setBounds(channelBounds.getX()+2,15,26,20);
     channelButtons[1].setBounds(channelBounds.getX()+29,15,29,20);
-    linkButton.setBounds(419,15,28,20);
+    linkButton.setBounds(modeBounds.getX()-33,15,28,20);
     constexpr std::array<size_t,8> order{0,1,2,3,4,5,9,6};
-    for(size_t index=0;index<order.size();++index)
-        knobs[order[index]]->setBounds(16+79*static_cast<int>(index),209,79,75);
+    for(size_t index=0;index<order.size();++index) {
+        constexpr int controlsWidth=panelWidth-10;
+        const auto left=16+controlsWidth*static_cast<int>(index)/8;
+        const auto right=16+controlsWidth*static_cast<int>(index+1)/8;
+        knobs[order[index]]->setBounds(left,209,right-left,75);
+    }
     sidechain.setBounds(42,303,85,23);
     listenButton.setBounds(134,303,48,23);
     knobs[7]->setBounds(199,302,75,27);
     knobs[8]->setBounds(279,302,75,27);
-    bypassButton.setBounds(549,303,96,23);
+    bypassButton.setBounds(mixcomp::editorWidth-115,303,96,23);
     input.setBounds(gaugeBounds[0]);
     output.setBounds(gaugeBounds[1]);
 }
@@ -618,9 +657,9 @@ void MixCompEditor::paint(juce::Graphics& g) {
     if(channelButtons[0].isVisible()) g.fillRoundedRectangle(channelBounds.toFloat(),6);
     g.fillRoundedRectangle(displayBounds,9);
     g.setColour(panel);
-    g.fillRoundedRectangle(11,204,642,85,8);
+    g.fillRoundedRectangle(11,204,panelWidth,85,8);
     g.setColour(juce::Colour(0xff202326));
-    g.fillRoundedRectangle(11,297,642,35,7);
+    g.fillRoundedRectangle(11,297,panelWidth,35,7);
     g.setColour(grid);
     for(int x:{238,461,581}) g.drawVerticalLine(x,59,189);
     g.drawVerticalLine(191,303,326);
@@ -632,12 +671,10 @@ void MixCompEditor::paint(juce::Graphics& g) {
     g.setFont(font(10,true));
     g.setColour(text);
     g.drawText("Curve",470,59,95,16,juce::Justification::centredLeft);
-    g.drawText("IN",584,59,33,16,juce::Justification::centred);
-    g.drawText("OUT",617,59,33,16,juce::Justification::centred);
+    g.drawText("IN",gaugeBounds[0].withY(59).withHeight(16),juce::Justification::centred);
+    g.drawText("OUT",gaugeBounds[1].withY(59).withHeight(16),juce::Justification::centred);
     g.setFont(font(9));
     g.setColour(muted);
-    g.drawText(mixcomp::meterText(inputReadout.value),584,73,33,12,juce::Justification::centred);
-    g.drawText(mixcomp::meterText(outputReadout.value),617,73,33,12,juce::Justification::centred);
     g.drawText("SC",20,303,20,23,juce::Justification::centredLeft);
     const auto lane=state.mode==mixcomp::Mode::stereo?0:juce::jlimit(0,1,comp.selectedChannel.load());
     drawCurve(g,state.channels[static_cast<size_t>(state.listenBank)],lane);

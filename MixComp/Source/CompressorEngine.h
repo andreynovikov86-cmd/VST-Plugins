@@ -20,6 +20,7 @@ struct Parameters {
 };
 struct Meter {
     float input=-200, output=-200;
+    float inputRms=-200, outputRms=-200;
     std::array<float,2> reduction{};
     std::array<float,2> detectorDb{-200,-200};
 };
@@ -70,6 +71,7 @@ private:
     Meter meter;
     double rate=44100, parameterSmoothing=0, modeSmoothing=0, bypassSmoothing=0;
     double inputMeter=0,outputMeter=0,meterRelease=0;
+    double inputMeanSquare=0,outputMeanSquare=0,rmsWeight=0;
     bool ready=false;
 };
 }

@@ -6,7 +6,7 @@
 
 A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 
-[**Download MixComp 0.2.14 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.14/MixComp-0.2.14-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.14)
+[**Download MixComp 0.2.15 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.15/MixComp-0.2.15-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.15)
 
 ![MixComp interface](docs/MixComp.png)
 
@@ -16,13 +16,13 @@ A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 - Threshold, Ratio, Attack, Release, Knee and peak/RMS detection.
 - Manual Make Up, dry/wet Mix, Input and Output gain.
 - Internal or external sidechain, HPF/LPF and Listen.
-- Two gain reduction needles, transfer curve and input/output peak meters.
+- Two gain reduction needles, transfer curve and input/output RMS meters with peak markers.
 - User presets with save, load, import, export, rename and move to Trash.
 - Resizable interface with proportional scaling and approximately 60 Hz metering.
 
 ## Metering
 
-IN shows the level after Input gain and before compression. OUT shows the actual output after compression, Make Up, Mix and Output gain. Bypass passes the original signal unchanged and both meters show that source. Numeric peaks update every 400 ms for readability; bars and needles refresh at approximately 60 Hz.
+IN shows the level after Input gain and before compression. OUT shows the actual output after compression, Make Up, Mix and Output gain. Bypass passes the original signal unchanged and both meters show that source. Gray bars show RMS with a turquoise line at the top. A short gray marker shows the peak. The number below each meter shows the fader gain, from −24 to +24 dB, with 0 dB at the center and finer control near 0 dB.
 
 ## Install
 

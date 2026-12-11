@@ -40,6 +40,7 @@ const std::array<const char*,7> globals{"input","output","mode","dualLink","msLi
 juce::NormalisableRange<float> range(float lo,float hi,float step,float centre=0) {
     juce::NormalisableRange<float> r{lo,hi,step};if(centre>lo&&centre<hi)r.setSkewForCentre(centre);return r;
 }
+
 }
 juce::String MixCompProcessor::channelID(int bank,int key) { return juce::String(mixcomp::banks[static_cast<size_t>(bank)])+"."+mixcomp::keys[static_cast<size_t>(key)]; }
 juce::AudioProcessorValueTreeState::ParameterLayout MixCompProcessor::layout() {
@@ -95,6 +96,8 @@ void MixCompProcessor::process(juce::AudioBuffer<float>& buffer,juce::MidiBuffer
     const auto& meter=engine.getMeter();
     inputMeter.store(meter.input,std::memory_order_relaxed);
     outputMeter.store(meter.output,std::memory_order_relaxed);
+    inputRmsMeter.store(meter.inputRms,std::memory_order_relaxed);
+    outputRmsMeter.store(meter.outputRms,std::memory_order_relaxed);
     for(size_t channel=0;channel<2;++channel) {
         reductionMeter[channel].store(meter.reduction[channel],std::memory_order_relaxed);
         detectorMeter[channel].store(meter.detectorDb[channel],std::memory_order_relaxed);

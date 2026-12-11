@@ -36,6 +36,7 @@ public:
     std::atomic<int> selectedChannel{0};
     std::atomic<bool> listen{false};
     std::atomic<float> inputMeter{-200},outputMeter{-200};
+    std::atomic<float> inputRmsMeter{-200},outputRmsMeter{-200};
     std::array<std::atomic<float>,2> reductionMeter{};
     std::array<std::atomic<float>,2> detectorMeter{-200.0f,-200.0f};
     std::atomic<uint32_t> meterBlockCount{0};
