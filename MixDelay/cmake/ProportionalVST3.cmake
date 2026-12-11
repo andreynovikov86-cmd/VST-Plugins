@@ -1,0 +1,45 @@
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/VST3-onSize.txt" "${CMAKE_CURRENT_LIST_DIR}/VST3-resizeAxis.txt")
+# Patch only this build's VST3 wrapper; never modify the JUCE checkout.
+get_target_property(_client_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)
+set(_patched_sources)
+foreach(_source IN LISTS _client_sources)
+  if(_source MATCHES "juce_audio_plugin_client_VST3\\.(mm|cpp)$")
+    get_filename_component(_client_dir "${_source}" DIRECTORY)
+    file(READ "${_client_dir}/juce_audio_plugin_client_VST3.cpp" _client)
+    string(FIND "${_client}" "        tresult PLUGIN_API onSize (ViewRect* newSize) override" _start)
+    string(FIND "${_client}" "        tresult PLUGIN_API getSize (ViewRect* size) override" _end)
+    if(_start LESS 0 OR _end LESS _start)
+      message(FATAL_ERROR "VST3 resize patch: unsupported JUCE wrapper")
+    endif()
+    string(SUBSTRING "${_client}" 0 ${_start} _before)
+    string(SUBSTRING "${_client}" ${_end} -1 _after)
+    # Track host requests, not our corrected rectangle. Repeated native corner
+    # requests must not alternate between fitting width and fitting height.
+    string(FIND "${_after}" "                            bool adjustWidth =" _axis_start)
+    string(FIND "${_after}" "                            if (adjustWidth)" _axis_end)
+    if(_axis_start LESS 0 OR _axis_end LESS _axis_start)
+      message(FATAL_ERROR "VST3 resize patch: unsupported constraint code")
+    endif()
+    string(SUBSTRING "${_after}" 0 ${_axis_start} _axis_before)
+    string(SUBSTRING "${_after}" ${_axis_end} -1 _axis_after)
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/VST3-resizeAxis.txt" _axis)
+    set(_after "${_axis_before}${_axis}\n${_axis_after}")
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/VST3-onSize.txt" _replacement)
+    set(_client "${_before}        bool correctingHostSize = false;\n        bool constrainFromHeight = false;\n        std::optional<Rectangle<float>> lastUnconstrainedBounds;\n${_replacement}\n${_after}")
+    # Native peer callbacks can re-enter resizeHostWindow during resizeView.
+    # Suppress nested requests and do not send the already accepted size again.
+    string(REPLACE "        private:\n            void peerBoundsDidUpdate() override"
+      "        private:\n            bool requestingHostResize = false;\n            void peerBoundsDidUpdate() override" _client "${_client}")
+    string(REPLACE "            void resizeHostWindow()\n            {"
+      "            void resizeHostWindow()\n            {\n                if (requestingHostResize) return;\n                const ScopedValueSetter<bool> requestGuard (requestingHostResize, true);" _client "${_client}")
+    string(REPLACE "                        owner.plugFrame->resizeView (&owner, &newSize);"
+      "                        if (! owner.lastReportedSize.has_value() || owner.lastReportedSize->getWidth() != newSize.getWidth() || owner.lastReportedSize->getHeight() != newSize.getHeight())\n                            owner.plugFrame->resizeView (&owner, &newSize);" _client "${_client}")
+    get_filename_component(_ext "${_source}" EXT)
+    set(_output "${CMAKE_CURRENT_BINARY_DIR}/ProportionalVST3${_ext}")
+    file(CONFIGURE OUTPUT "${_output}" CONTENT "${_client}" @ONLY)
+    list(APPEND _patched_sources "${_output}")
+  else()
+    list(APPEND _patched_sources "${_source}")
+  endif()
+endforeach()
+set_property(TARGET juce_audio_plugin_client_VST3 PROPERTY INTERFACE_SOURCES "${_patched_sources}")

@@ -1,0 +1,55 @@
+name: MixDelay macOS release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mixdelay-release.yml'
+      - 'MixDelay/**'
+permissions:
+  contents: write
+concurrency:
+  group: mixdelay-release
+  cancel-in-progress: true
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Apple Silicon plugins
+        shell: bash
+        env:
+          MIXDELAY_JOBS: "3"
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          bash MixDelay/scripts/build-macos.sh
+      - name: Package signed binaries and complete offline source
+        run: python3 MixDelay/scripts/package-release.py
+      - name: Publish verified release archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          revision="$(cat MixDelay/REVISION)"
+          tag="mixdelay-v0.1.2-$revision"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            cat > "$RUNNER_TEMP/mixdelay-notes.md" <<'NOTES'
+          ![MixDelay](https://raw.githubusercontent.com/andreynovikov86-cmd/VST-Plugins/main/MixDelay/docs/MixDelay.png)
+
+          Stereo delay by Andrey Novikov for macOS 12+ on Apple Silicon. VST3, AU and standalone.
+
+          Digital, Tape and Plex characters; Stereo/Wide/Ping Pong routing with equal repeat pairs; filters, ducking, Hall/Plate and user presets. Mix defaults to 100% and Mix/Output survive preset changes.
+
+          r10 adds double-click Time entry and Tap for the desired repeat interval. With Sync on, Tap selects the nearest straight/dotted/triplet note at project BPM and keeps Sync on. With Sync off, Tap sets milliseconds directly, including rapid taps below 200 ms. Tape and Plex sound is preserved from r8.
+
+          Download the Plugins ZIP for VST3/AU and the installer, or the Soft-Studio ZIP for standalone and complete source including the pinned offline JUCE archive. Extract and run Install-MixDelay.command after quitting the DAW. Bundles are ad-hoc signed, without Apple notarization.
+
+          [English guide](https://github.com/andreynovikov86-cmd/VST-Plugins/tree/main/MixDelay) · [Русское руководство](https://github.com/andreynovikov86-cmd/VST-Plugins/blob/main/MixDelay/README_RU.md)
+          NOTES
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "MixDelay 0.1.2 $revision · macOS Apple Silicon" --notes-file "$RUNNER_TEMP/mixdelay-notes.md" --latest=false --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest=false --repo "$GITHUB_REPOSITORY"

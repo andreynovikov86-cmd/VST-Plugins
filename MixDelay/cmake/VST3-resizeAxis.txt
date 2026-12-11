@@ -1,0 +1,17 @@
+                            bool adjustWidth = constrainFromHeight;
+                            if (! correctingHostSize && std::abs (width - height * aspectRatio) > 0.75f)
+                            {
+                                const auto current = editor->getBounds().toFloat();
+                                const auto previous = lastUnconstrainedBounds.value_or (current);
+                                const bool sameWidth = approximatelyEqual (previous.getWidth(), width);
+                                const bool sameHeight = approximatelyEqual (previous.getHeight(), height);
+                                if (sameWidth && ! sameHeight)
+                                    constrainFromHeight = true;
+                                else if (! sameWidth && sameHeight)
+                                    constrainFromHeight = false;
+                                else if (! sameWidth && ! sameHeight)
+                                    constrainFromHeight = approximatelyEqual (current.getWidth(), width)
+                                                       && ! approximatelyEqual (current.getHeight(), height);
+                                lastUnconstrainedBounds = Rectangle<float> (width, height);
+                                adjustWidth = constrainFromHeight;
+                            }

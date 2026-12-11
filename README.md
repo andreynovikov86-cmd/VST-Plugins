@@ -13,3 +13,7 @@ Tempo-synced and audio-triggered volume shaping. VST3 for macOS and Windows; JSF
 <a href="MixComp/README.md"><img src="MixComp/docs/MixComp.png" width="540" alt="MixComp"/><br/><strong>MixComp</strong></a>
 
 Stereo, Dual Mono and Mid/Side compression. VST3 and AU for macOS Apple Silicon.
+
+<a href="MixDelay/README.md"><img src="MixDelay/docs/MixDelay.png" width="540" alt="MixDelay"/><br/><strong>MixDelay</strong></a>
+
+Digital, Tape and Plex delay with project-synced Tap, ducking and reverb. VST3 and AU for macOS Apple Silicon.

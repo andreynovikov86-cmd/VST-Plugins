@@ -13,3 +13,7 @@
 <a href="MixComp/README_RU.md"><img src="MixComp/docs/MixComp.png" width="540" alt="MixComp"/><br/><strong>MixComp</strong></a>
 
 Компрессор Stereo, Dual Mono и Mid/Side. VST3 и AU для macOS Apple Silicon.
+
+<a href="MixDelay/README_RU.md"><img src="MixDelay/docs/MixDelay.png" width="540" alt="MixDelay"/><br/><strong>MixDelay</strong></a>
+
+Дилей с характерами Digital, Tape и Plex, Tap с привязкой к долям, дакингом и реверберацией. VST3 и AU для macOS Apple Silicon.
