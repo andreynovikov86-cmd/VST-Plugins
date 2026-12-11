@@ -1,0 +1,40 @@
+[English](README.md) · [Русский](README_RU.md)
+
+# MixComp
+
+**By Andrey Novikov** · [All plugins](../README.md)
+
+A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
+
+[**Download MixComp 0.2.12 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.12/MixComp-0.2.12-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.12)
+
+![MixComp interface](docs/MixComp.png)
+
+## Features
+
+- Stereo, independent Dual Mono and Mid/Side compression with parameter linking.
+- Threshold, Ratio, Attack, Release, Knee and peak/RMS detection.
+- Manual Make Up, dry/wet Mix, Input and Output gain.
+- Internal or external sidechain, HPF/LPF and Listen.
+- Two gain reduction needles, transfer curve and input/output peak meters.
+- User presets with save, load, import, export, rename and move to Trash.
+- Resizable interface with proportional scaling and approximately 60 Hz metering.
+
+## Install
+
+1. Quit your DAW and extract the download.
+2. Copy `VST3/MixComp.vst3` to `~/Library/Audio/Plug-Ins/VST3/`.
+3. For AU, copy `AU/MixComp.component` to `~/Library/Audio/Plug-Ins/Components/`.
+4. Open your DAW and rescan plugins if needed.
+
+If upgrading a system-wide installation, replace the existing bundle under `/Library/Audio/Plug-Ins/` instead. Keep one installed copy per format. The builds use an ad-hoc local signature and have not been notarized by Apple.
+
+## Build
+
+Install Xcode Command Line Tools and CMake 3.22 or later. Run `bash scripts/build-macos.sh` from this folder. CMake downloads a pinned JUCE archive and verifies its SHA-256. For an existing JUCE checkout, set `MIXCOMP_JUCE_PATH`. The release ZIP also includes source and an offline JUCE archive.
+
+The native DSP and plugin regression suite, VST3 host tests, VST3 resizing tests and AU factory rendering checks passed for this release. REAPER is the primary target host.
+
+## License
+
+GNU AGPL v3 or later. JUCE is distributed under its own terms. See [LICENSE.md](LICENSE.md) and [JUCE license](third_party/JUCE-LICENSE.md).

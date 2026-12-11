@@ -1,0 +1,34 @@
+        tresult PLUGIN_API onSize (ViewRect* newSize) override
+        {
+            if (newSize == nullptr)
+                return kInvalidArgument;
+
+            lastReportedSize.reset();
+            if (component == nullptr)
+                return kResultTrue;
+
+            // Hosts can deliver an unconstrained rectangle during native live resize.
+            // Use ONE accepted rectangle for the editor, native peer and host frame,
+            // synchronously, before returning to the host's drawing cycle.
+            auto accepted = *newSize;
+            checkSizeConstraint (&accepted);
+            const auto rounded = owner->scaleManager.convertFromHostBounds (createRectangle (accepted)).toNearestIntEdges();
+            component->onSize (rounded.getWidth(), rounded.getHeight());
+
+           #if JUCE_MAC
+            if (cubase10Workaround != nullptr)
+                cubase10Workaround->triggerAsyncUpdate();
+            else
+           #endif
+                if (auto* peer = component->getPeer())
+                    peer->setBounds ((Rectangle { accepted.getWidth(), accepted.getHeight() }.toFloat()
+                                         / peer->getPlatformScaleFactor()).toNearestInt(), false);
+
+            if ((accepted.getWidth() != newSize->getWidth() || accepted.getHeight() != newSize->getHeight())
+                && plugFrame != nullptr && ! correctingHostSize)
+            {
+                const ScopedValueSetter<bool> correction (correctingHostSize, true);
+                plugFrame->resizeView (this, &accepted);
+            }
+            return kResultTrue;
+        }

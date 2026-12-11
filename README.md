@@ -9,3 +9,7 @@ Free audio plugins. By **Andrey Novikov**.
 <a href="SideCurve/README.md"><img src="https://raw.githubusercontent.com/andreynovikov86-cmd/SideCurve/main/docs/SideCurve.png" width="540" alt="SideCurve"/><br/><strong>SideCurve</strong></a>
 
 Tempo-synced and audio-triggered volume shaping. VST3 for macOS and Windows; JSFX for REAPER.
+
+<a href="MixComp/README.md"><img src="MixComp/docs/MixComp.png" width="540" alt="MixComp"/><br/><strong>MixComp</strong></a>
+
+Stereo, Dual Mono and Mid/Side compression. VST3 and AU for macOS Apple Silicon.

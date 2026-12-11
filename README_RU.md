@@ -9,3 +9,7 @@
 <a href="SideCurve/README_RU.md"><img src="https://raw.githubusercontent.com/andreynovikov86-cmd/SideCurve/main/docs/SideCurve.png" width="540" alt="SideCurve"/><br/><strong>SideCurve</strong></a>
 
 Формирование громкости по темпу и аудиотриггеру. VST3 для macOS и Windows; версия JSFX для REAPER.
+
+<a href="MixComp/README_RU.md"><img src="MixComp/docs/MixComp.png" width="540" alt="MixComp"/><br/><strong>MixComp</strong></a>
+
+Компрессор Stereo, Dual Mono и Mid/Side. VST3 и AU для macOS Apple Silicon.
