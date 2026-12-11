@@ -17,7 +17,34 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Check whether this release is already published
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="mixdelay-v0.1.2-$(cat MixDelay/REVISION)"
+          if draft="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.draft' 2>"$RUNNER_TEMP/release-check-error")"; then
+            if [[ "$draft" == false ]]; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              echo "Published $tag is preserved. Increment REVISION for the next release."
+            else
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/release-check-error"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/release-check-error" >&2
+            exit 1
+          fi
+      - name: Test installer in an isolated sandbox
+        run: |
+          bash -n MixDelay/scripts/Install.command
+          bash -n MixDelay/scripts/Install-MixDelay.command
+          python3 MixDelay/Tests/test_installer.py
       - name: Build and test Apple Silicon plugins
+        if: steps.release.outputs.publish == 'true'
         shell: bash
         env:
           MIXDELAY_JOBS: "3"
@@ -26,8 +53,10 @@ jobs:
           test "$(uname -m)" = arm64
           bash MixDelay/scripts/build-macos.sh
       - name: Package signed binaries and complete offline source
+        if: steps.release.outputs.publish == 'true'
         run: python3 MixDelay/scripts/package-release.py
       - name: Publish verified release archives
+        if: steps.release.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +74,7 @@ jobs:
 
           r10 adds double-click Time entry and Tap for the desired repeat interval. With Sync on, Tap selects the nearest straight/dotted/triplet note at project BPM and keeps Sync on. With Sync off, Tap sets milliseconds directly, including rapid taps below 200 ms. Tape and Plex sound is preserved from r8.
 
-          Download the Plugins ZIP for VST3/AU and the installer, or the Soft-Studio ZIP for standalone and complete source including the pinned offline JUCE archive. Extract and run Install-MixDelay.command after quitting the DAW. Bundles are ad-hoc signed, without Apple notarization.
+          Download the Plugins ZIP for VST3/AU and the installer, or the Soft-Studio ZIP for standalone and complete source including the pinned offline JUCE archive. Extract and run Install.command after quitting the DAW. Bundles are ad-hoc signed, without Apple notarization.
 
           [English guide](https://github.com/andreynovikov86-cmd/VST-Plugins/tree/main/MixDelay) · [Русское руководство](https://github.com/andreynovikov86-cmd/VST-Plugins/blob/main/MixDelay/README_RU.md)
           NOTES

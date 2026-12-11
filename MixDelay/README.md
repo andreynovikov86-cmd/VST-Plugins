@@ -27,6 +27,14 @@ Quit your DAW, extract the plugin ZIP and run `Install-MixDelay.command`. Altern
 
 User presets: `~/Library/Application Support/MixDelay/Presets`. Installation does not replace them.
 
+## Installer for upcoming releases
+
+Upcoming archives include `Install.command`; `Install-MixDelay.command` remains a compatibility launcher. The installer verifies signatures and the complete plugin file checksums, prepares both replacements, replaces the previous VST3/AU without merging stale files, and removes `com.apple.quarantine` only from the verified plugin copies. Presets are preserved. If replacement fails, the previous bundles are restored. No administrator password is needed for installation in the current user's plugin folders.
+
+Use only a release you trust from this repository: a matching checksum and an ad-hoc signature do not establish the publisher's identity. This installer does not change Gatekeeper settings. The published r10 archives keep their original installer; the new installer applies to later releases.
+
+For public distribution, Developer ID signing and Apple notarization are a separate future step requiring the author's signing certificate and Apple Developer credentials. See [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
 ## Build and checks
 
 Install Xcode Command Line Tools and CMake 3.22+. Run `bash scripts/build-macos.sh` from this folder. The script downloads JUCE 9.0.3, verifies its SHA-256, builds VST3/AU/standalone and runs six regression suites. The full release includes the offline JUCE archive. A local checkout can be supplied through `MIXDELAY_JUCE_PATH`.
