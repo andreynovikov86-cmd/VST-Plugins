@@ -1,0 +1,62 @@
+name: MixComp macOS release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mixcomp-release.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mixcomp-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Apple Silicon plugins
+        shell: bash
+        env:
+          MIXCOMP_JOBS: "3"
+        run: |
+          test "$(uname -m)" = arm64
+          bash MixComp/scripts/build-macos.sh
+      - name: Package VST3, AU and complete source
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^project(MixComp VERSION \([^ ]*\).*/\1/p' MixComp/CMakeLists.txt)"
+          package="MixComp-$version-macOS-arm64"
+          stage="$RUNNER_TEMP/$package"
+          mkdir -p "$stage/VST3" "$stage/AU" "$stage/Source/MixComp"
+          ditto MixComp/build/MixComp_artefacts/Release/VST3/MixComp.vst3 "$stage/VST3/MixComp.vst3"
+          ditto MixComp/build/MixComp_artefacts/Release/AU/MixComp.component "$stage/AU/MixComp.component"
+          codesign --force --deep --sign - "$stage/VST3/MixComp.vst3"
+          codesign --force --deep --sign - "$stage/AU/MixComp.component"
+          codesign --verify --deep --strict "$stage/VST3/MixComp.vst3"
+          codesign --verify --deep --strict "$stage/AU/MixComp.component"
+          lipo -archs "$stage/VST3/MixComp.vst3/Contents/MacOS/MixComp" | grep -w arm64
+          lipo -archs "$stage/AU/MixComp.component/Contents/MacOS/MixComp" | grep -w arm64
+          git archive HEAD MixComp | tar -x -C "$stage/Source"
+          curl --fail --location --retry 3 'https://github.com/juce-framework/JUCE/archive/dabd5ad13cd869cba41046947fffc8e5ce5cd662.tar.gz' -o "$stage/Source/MixComp/third_party/JUCE.tar.gz"
+          echo "302949ee39f8fce798ee2bbd30445f8f31a4ecf4643463c68c54882020e16c13  $stage/Source/MixComp/third_party/JUCE.tar.gz" | shasum -a 256 -c -
+          cp MixComp/README.md "$stage/README.md"
+          cp MixComp/README_RU.md "$stage/README_RU.md"
+          cp MixComp/docs/MixComp.png "$stage/MixComp-$version.png"
+          cd "$RUNNER_TEMP"
+          ditto -c -k --sequesterRsrc --keepParent "$package" "$package.zip"
+          shasum -a 256 "$package.zip" > "$package.zip.sha256"
+          echo "MIXCOMP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "MIXCOMP_ARCHIVE=$RUNNER_TEMP/$package.zip" >> "$GITHUB_ENV"
+      - name: Attach verified package to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release upload "mixcomp-v$MIXCOMP_VERSION" "$MIXCOMP_ARCHIVE" "$MIXCOMP_ARCHIVE.sha256" --clobber --repo "$GITHUB_REPOSITORY"
