@@ -6,7 +6,7 @@
 
 Стереокомпрессор для macOS 12 и новее, Apple Silicon. Форматы VST3 и Audio Unit.
 
-[**Скачать MixComp 0.2.13 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.13/MixComp-0.2.13-macOS-arm64.zip) · [Релиз](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.13)
+[**Скачать MixComp 0.2.14 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.14/MixComp-0.2.14-macOS-arm64.zip) · [Релиз](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.14)
 
 ![Интерфейс MixComp](docs/MixComp.png)
 
@@ -26,12 +26,13 @@ IN показывает уровень после входного усилен�
 
 ## Установка
 
-1. Закройте DAW и распакуйте архив.
-2. Скопируйте `VST3/MixComp.vst3` в `~/Library/Audio/Plug-Ins/VST3/`.
-3. Для AU скопируйте `AU/MixComp.component` в `~/Library/Audio/Plug-Ins/Components/`.
-4. Откройте DAW, при необходимости повторите сканирование.
+1. Закройте DAW и распакуйте ZIP, скачанный со страницы официального релиза GitHub по ссылке выше.
+2. Откройте `Install.command`. Он установит VST3 и AU в `~/Library/Audio/Plug-Ins/`. Если один из форматов уже установлен в `/Library/Audio/Plug-Ins/`, скрипт обновит эту копию на месте и при необходимости запросит пароль администратора.
+3. Откройте DAW и при необходимости повторите сканирование плагинов.
 
-При обновлении системной установки замените существующий файл в `/Library/Audio/Plug-Ins/`. Для каждого формата оставьте одну установленную копию. Сборки подписаны локальной подписью, нотариальная проверка Apple не выполнена.
+Скрипт проверяет подписи обоих плагинов и снимает карантин только с устанавливаемых копий. Сборки подписаны локальной подписью. Нотарификация Apple пока не выполнена.
+
+Для ручной установки скопируйте `VST3/MixComp.vst3` в `~/Library/Audio/Plug-Ins/VST3/`, а `AU/MixComp.component` — в `~/Library/Audio/Plug-Ins/Components/`. Если формат уже установлен в `/Library/Audio/Plug-Ins/`, замените существующую копию там. Для каждого формата оставьте одну установленную копию.
 
 ## Сборка
 

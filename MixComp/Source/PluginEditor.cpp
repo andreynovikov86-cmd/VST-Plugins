@@ -256,7 +256,6 @@ MixCompEditor::MixCompEditor(MixCompProcessor& owner):AudioProcessorEditor(owner
         slider->setSliderSnapsToMousePosition(false);
         slider->setDoubleClickReturnValue(true,0);
         slider->setMouseDragSensitivity(gaugeBounds[0].getHeight());
-        slider->setPopupDisplayEnabled(true,true,&content);
         content.addAndMakeVisible(*slider);
     }
     inputAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(comp.parameters,"input",input);

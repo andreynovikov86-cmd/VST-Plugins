@@ -6,7 +6,7 @@
 
 A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 
-[**Download MixComp 0.2.13 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.13/MixComp-0.2.13-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.13)
+[**Download MixComp 0.2.14 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.14/MixComp-0.2.14-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.14)
 
 ![MixComp interface](docs/MixComp.png)
 
@@ -26,12 +26,13 @@ IN shows the level after Input gain and before compression. OUT shows the actual
 
 ## Install
 
-1. Quit your DAW and extract the download.
-2. Copy `VST3/MixComp.vst3` to `~/Library/Audio/Plug-Ins/VST3/`.
-3. For AU, copy `AU/MixComp.component` to `~/Library/Audio/Plug-Ins/Components/`.
-4. Open your DAW and rescan plugins if needed.
+1. Quit your DAW and extract the ZIP downloaded from the official GitHub release above.
+2. Open `Install.command` to install VST3 and AU under `~/Library/Audio/Plug-Ins/`. If a format is already installed in `/Library/Audio/Plug-Ins/`, the installer updates that copy in place and may prompt for an administrator password.
+3. Open your DAW and rescan plugins if needed.
 
-If upgrading a system-wide installation, replace the existing bundle under `/Library/Audio/Plug-Ins/` instead. Keep one installed copy per format. The builds use an ad-hoc local signature and have not been notarized by Apple.
+The installer checks the two bundles' signatures and clears quarantine only from the copies it installs. The signatures are ad hoc. Apple notarization is pending.
+
+For manual installation, copy `VST3/MixComp.vst3` to `~/Library/Audio/Plug-Ins/VST3/` and `AU/MixComp.component` to `~/Library/Audio/Plug-Ins/Components/`. If you installed a format system-wide, replace that copy in `/Library/Audio/Plug-Ins/`. Keep one installed copy per format.
 
 ## Build
 
