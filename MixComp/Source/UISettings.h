@@ -12,6 +12,19 @@ inline float meterBlend(float blendAt30Hz,double elapsedMs) noexcept {
     return static_cast<float>(-std::expm1(std::log1p(-blendAt30Hz)*elapsedMs*.03));
 }
 
+// A readable peak value for each 400 ms window; meter bars keep their fast ballistics.
+struct MeterReadout {
+    float value=-200.0f,pending=-200.0f;
+    double elapsed=0;
+    void reset(float db=-200.0f) noexcept {value=db;pending=-200.0f;elapsed=0;}
+    void update(float db,double elapsedMs,bool active) noexcept {
+        if(!active){reset();return;}
+        pending=std::max(pending,std::isfinite(db)?db:-200.0f);
+        elapsed+=std::max(0.0,elapsedMs);
+        if(elapsed>=400.0){value=pending;pending=-200.0f;elapsed=std::fmod(elapsed,400.0);}
+    }
+};
+
 inline juce::String meterText(float db) {return !std::isfinite(db)||db<=-140?juce::String::fromUTF8("−∞"):juce::String(db,1);}
 }
 

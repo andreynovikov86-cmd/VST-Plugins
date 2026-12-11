@@ -270,6 +270,8 @@ MixCompEditor::MixCompEditor(MixCompProcessor& owner):AudioProcessorEditor(owner
     }
     input.peak=comp.inputMeter.load(std::memory_order_relaxed);
     output.peak=comp.outputMeter.load(std::memory_order_relaxed);
+    inputReadout.reset(input.peak);
+    outputReadout.reset(output.peak);
 
     setConstrainer(&bounds);
     setResizable(true,true);
@@ -467,6 +469,8 @@ void MixCompEditor::timerCallback() {
     }
     input.peak=active?comp.inputMeter.load(std::memory_order_relaxed):-200.0f;
     output.peak=active?comp.outputMeter.load(std::memory_order_relaxed):-200.0f;
+    inputReadout.update(input.peak,elapsed,active);
+    outputReadout.update(output.peak,elapsed,active);
     repaint(0,0,getWidth(),juce::roundToInt(197*contentScale));
 }
 
@@ -633,8 +637,8 @@ void MixCompEditor::paint(juce::Graphics& g) {
     g.drawText("OUT",617,59,33,16,juce::Justification::centred);
     g.setFont(font(9));
     g.setColour(muted);
-    g.drawText(mixcomp::meterText(input.peak),584,73,33,12,juce::Justification::centred);
-    g.drawText(mixcomp::meterText(output.peak),617,73,33,12,juce::Justification::centred);
+    g.drawText(mixcomp::meterText(inputReadout.value),584,73,33,12,juce::Justification::centred);
+    g.drawText(mixcomp::meterText(outputReadout.value),617,73,33,12,juce::Justification::centred);
     g.drawText("SC",20,303,20,23,juce::Justification::centredLeft);
     const auto lane=state.mode==mixcomp::Mode::stereo?0:juce::jlimit(0,1,comp.selectedChannel.load());
     drawCurve(g,state.channels[static_cast<size_t>(state.listenBank)],lane);

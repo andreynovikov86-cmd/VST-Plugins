@@ -6,7 +6,7 @@
 
 A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 
-[**Download MixComp 0.2.12 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.12/MixComp-0.2.12-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.12)
+[**Download MixComp 0.2.13 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.13/MixComp-0.2.13-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.13)
 
 ![MixComp interface](docs/MixComp.png)
 
@@ -19,6 +19,10 @@ A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 - Two gain reduction needles, transfer curve and input/output peak meters.
 - User presets with save, load, import, export, rename and move to Trash.
 - Resizable interface with proportional scaling and approximately 60 Hz metering.
+
+## Metering
+
+IN shows the level after Input gain and before compression. OUT shows the actual output after compression, Make Up, Mix and Output gain. Bypass passes the original signal unchanged and both meters show that source. Numeric peaks update every 400 ms for readability; bars and needles refresh at approximately 60 Hz.
 
 ## Install
 

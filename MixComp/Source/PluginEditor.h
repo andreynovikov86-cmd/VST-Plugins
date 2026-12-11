@@ -80,6 +80,7 @@ private:
     std::unique_ptr<juce::AlertWindow> renameDialog;
     juce::File displayedPreset;
     GainSlider input,output;
+    mixcomp::MeterReadout inputReadout,outputReadout;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttachment,outputAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
     std::array<float,2> needles{}, detectorLevels{-200,-200};

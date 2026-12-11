@@ -120,7 +120,10 @@ void Engine::process(float* const* audio,int channelCount,int samples,const floa
         const auto bypassMix=bypass.next(bypassSmoothing);
         const auto outL=routedL*(1-bypassMix)+originalL*bypassMix,outR=routedR*(1-bypassMix)+originalR*bypassMix;
         audio[0][i]=static_cast<float>(finite(outL));if(stereo)audio[1][i]=static_cast<float>(finite(outR));
-        inputMeter=std::max(std::max(std::abs(originalL),std::abs(originalR)),inputMeter*meterRelease);outputMeter=std::max(std::max(std::abs(outL),std::abs(outR)),outputMeter*meterRelease);
+        // IN follows its trim during processing and the untouched source in bypass.
+        const auto meteredL=l*(1-bypassMix)+originalL*bypassMix;
+        const auto meteredR=r*(1-bypassMix)+originalR*bypassMix;
+        inputMeter=std::max(std::max(std::abs(meteredL),std::abs(meteredR)),inputMeter*meterRelease);outputMeter=std::max(std::max(std::abs(outL),std::abs(outR)),outputMeter*meterRelease);
     }
     if(desiredBypass>0&&bypass.value>0.99999) outputMeter=inputMeter;
     meter.input=static_cast<float>(db(inputMeter));meter.output=static_cast<float>(db(outputMeter));

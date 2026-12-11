@@ -6,7 +6,7 @@
 
 Стереокомпрессор для macOS 12 и новее, Apple Silicon. Форматы VST3 и Audio Unit.
 
-[**Скачать MixComp 0.2.12 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.12/MixComp-0.2.12-macOS-arm64.zip) · [Релиз](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.12)
+[**Скачать MixComp 0.2.13 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.13/MixComp-0.2.13-macOS-arm64.zip) · [Релиз](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.13)
 
 ![Интерфейс MixComp](docs/MixComp.png)
 
@@ -19,6 +19,10 @@
 - Два стрелочных индикатора подавления, кривая компрессии, пиковые IN/OUT.
 - Сохранение, загрузка, импорт, экспорт, переименование и удаление пресетов в Корзину.
 - Пропорциональное масштабирование, обновление индикации примерно 60 раз в секунду.
+
+## Индикация
+
+IN показывает уровень после входного усиления и до компрессии. OUT показывает фактический выход после компрессии, Make Up, Mix и выходного усиления. В Bypass исходный сигнал проходит без изменений, оба индикатора показывают его уровень. Числа обновляются раз в 400 мс для удобства чтения, полосы и стрелки — примерно 60 раз в секунду.
 
 ## Установка
 

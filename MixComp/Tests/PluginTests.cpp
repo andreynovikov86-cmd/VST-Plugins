@@ -315,14 +315,29 @@ void gainAndBypassChecks() {
     values.output=-6;
 
     const auto processed=render(values);
-    check(std::abs(processed.meter.input-(-6.0206))<.1,
-          "input meter reads the source before input gain");
-    check(std::abs(processed.meter.output-processed.meter.input-6)<.01f,
-          "input, manual Make Up and output gains sum on a unity curve");
+    check(std::abs(processed.meter.input-3.9794)<.1,
+          "IN meter follows input trim before compression");
+    check(std::abs(processed.meter.output-processed.meter.input+4)<.01f,
+          "OUT meter includes manual Make Up and output trim");
     values.bypass=true;
     const auto dry=render(values);
-    check(std::abs(dry.meter.input-dry.meter.output)<.001f&&std::abs(dry.meter.input-processed.meter.input)<.001f,
-          "bypass meters follow the unchanged source");
+    check(std::abs(dry.meter.input-dry.meter.output)<.001f&&std::abs(dry.meter.input+6.0206)<.1f,
+          "bypass meters follow the unchanged source and ignore both trims");
+    values.bypass=false;values.input=-24;values.output=-18;values.channels[0].makeup=0;
+    const auto quiet=render(values);
+    check(std::abs(quiet.meter.input+30.0206)<.1f&&std::abs(quiet.meter.output+48.0206)<.1f,
+          "lowering IN and OUT lowers both meter bars by the corresponding trims");
+    mixcomp::MeterReadout readout;
+    readout.reset(-20);
+    readout.update(-15,100,true);readout.update(-7,100,true);readout.update(-12,199,true);
+    check(readout.value==-20,"numeric meter remains readable between updates");
+    readout.update(-10,1,true);
+    check(readout.value==-7,"numeric meter shows each 400 ms window peak");
+    readout.update(-30,400,true);
+    check(readout.value==-30,"numeric meter can fall on the following window");
+    readout.update(-30,1,false);
+    check(readout.value==-200,"numeric meter clears when processing stops");
+
 }
 
 void hostChecks(const juce::String& path){
