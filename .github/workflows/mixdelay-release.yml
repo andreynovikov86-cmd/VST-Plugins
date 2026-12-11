@@ -51,5 +51,8 @@ jobs:
           NOTES
             gh release create "$tag" --draft --target "$GITHUB_SHA" --title "MixDelay 0.1.2 $revision · macOS Apple Silicon" --notes-file "$RUNNER_TEMP/mixdelay-notes.md" --latest=false --repo "$GITHUB_REPOSITORY"
           fi
-          gh release upload "$tag" "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+          for checksum in "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip.sha256; do
+            mv "$checksum" "${checksum%.zip.sha256}.sha256"
+          done
+          gh release upload "$tag" "$RUNNER_TEMP"/MixDelay-0.1.2-*.zip "$RUNNER_TEMP"/MixDelay-0.1.2-*.sha256 --clobber --repo "$GITHUB_REPOSITORY"
           gh release edit "$tag" --draft=false --latest=false --repo "$GITHUB_REPOSITORY"
