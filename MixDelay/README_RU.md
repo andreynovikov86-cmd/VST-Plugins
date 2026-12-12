@@ -4,9 +4,11 @@
 
 **Andrey Novikov** · [Все плагины](../README_RU.md)
 
-Стереодилей с тремя характерами, дакингом и реверберацией. macOS 12+, Apple Silicon: VST3, Audio Unit и самостоятельное приложение.
+Стереодилей с тремя характерами, дакингом и реверберацией. VST3 и самостоятельное приложение для Windows x64 и macOS 12+ на Apple Silicon. Audio Unit доступен на macOS.
 
 [**Скачать VST3 / AU · 0.1.2 r10**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-r10-Plugins-macOS-arm64.zip) · [Полный комплект с исходниками](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-Soft-Studio-r10-macOS-arm64.zip) · [Описание выпуска](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixdelay-v0.1.2-r10)
+
+[**Скачать Windows x64 · VST3 и самостоятельное приложение**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-r10-Windows-x64.zip)
 
 ![MixDelay](docs/MixDelay.png)
 

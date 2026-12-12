@@ -16,4 +16,4 @@ Stereo, Dual Mono and Mid/Side compression. VST3 and AU for macOS Apple Silicon.
 
 <a href="MixDelay/README.md"><img src="MixDelay/docs/MixDelay.png" width="540" alt="MixDelay"/><br/><strong>MixDelay</strong></a>
 
-Digital, Tape and Plex delay with project-synced Tap, ducking and reverb. VST3 and AU for macOS Apple Silicon.
+Digital, Tape and Plex delay with project-synced Tap, ducking and reverb. VST3 for Windows x64 and macOS Apple Silicon. AU for macOS.

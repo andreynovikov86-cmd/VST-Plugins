@@ -4,9 +4,11 @@
 
 **By Andrey Novikov** · [All plugins](../README.md)
 
-A stereo delay with three distinct characters, ducking and reverb. For macOS 12+ on Apple Silicon: VST3, Audio Unit and standalone.
+A stereo delay with three distinct characters, ducking and reverb. VST3 and standalone for Windows x64 and macOS 12+ on Apple Silicon. Audio Unit is available on macOS.
 
 [**Download VST3 / AU · 0.1.2 r10**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-r10-Plugins-macOS-arm64.zip) · [Full package with source](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-Soft-Studio-r10-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixdelay-v0.1.2-r10)
+
+[**Download Windows x64 · VST3 + standalone**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixdelay-v0.1.2-r10/MixDelay-0.1.2-r10-Windows-x64.zip)
 
 ![MixDelay](docs/MixDelay.png)
 

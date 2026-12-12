@@ -16,4 +16,4 @@
 
 <a href="MixDelay/README_RU.md"><img src="MixDelay/docs/MixDelay.png" width="540" alt="MixDelay"/><br/><strong>MixDelay</strong></a>
 
-Дилей с характерами Digital, Tape и Plex, Tap с привязкой к долям, дакингом и реверберацией. VST3 и AU для macOS Apple Silicon.
+Дилей с характерами Digital, Tape и Plex, Tap с привязкой к долям, дакингом и реверберацией. VST3 для Windows x64 и macOS Apple Silicon. AU для macOS.
