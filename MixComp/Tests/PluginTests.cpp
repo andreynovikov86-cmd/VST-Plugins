@@ -5,7 +5,9 @@
 #include <chrono>
 #include <limits>
 
+#if JUCE_MAC
 int resizeHostChecks(const juce::String&);
+#endif
 namespace {
 int failures=0,checks=0;
 void check(bool condition,const char* name){++checks;if(!condition){++failures;std::cerr<<"FAIL: "<<name<<'\n';}}
@@ -89,7 +91,7 @@ void pluginChecks(){
     shared->setWidth(mixcomp::editorWidth);
     shared->dispatchPendingMessages();
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(p.createEditor());
-    check(hasSize(*editor,664,344),"compact editor geometry");
+    check(hasSize(*editor,644,344),"compact editor geometry");
     auto* content=editor->getChildComponent(0);
     const auto child=[content](const juce::String& name) -> juce::Component* {
         for(auto* component:content->getChildren()) if(component->getName()==name) return component;
@@ -103,11 +105,26 @@ void pluginChecks(){
     };
     auto* input=dynamic_cast<juce::Slider*>(child("Input Gain"));
     auto* output=dynamic_cast<juce::Slider*>(child("Output Gain"));
-    check(input!=nullptr&&output!=nullptr&&input->getHeight()==98&&output->getHeight()==98,
-          "IN and OUT use the full meter height as their gain control");
+    check(input!=nullptr&&output!=nullptr&&input->getY()==69&&output->getY()==69
+          &&input->getBottom()==190&&output->getBottom()==190,
+          "IN and OUT include the meter and upper gain readout");
+    for (auto* fader : {input,output}) {
+        if(fader==nullptr) continue;
+        const auto track=fader->getLookAndFeel().getSliderLayout(*fader).sliderBounds;
+        check(track.getY()==12&&track.getBottom()==fader->getHeight(),
+              "gain readout reserves space above the track");
+    }
     if(input!=nullptr) {
         input->setValue(4,juce::sendNotificationSync);
         check(std::abs(p.readParameters().input-4)<.01f,"IN meter drives the original input parameter");
+        check(input->getTextFromValue(-24)=="-24.0"&&input->getTextFromValue(0)=="0.0"
+              &&input->getTextFromValue(24)=="24.0","gain fader formats minimum, unity and maximum");
+        check(std::abs(input->proportionOfLengthToValue(.5))<.001
+              &&std::abs(input->proportionOfLengthToValue(.55))<1
+              &&std::abs(input->proportionOfLengthToValue(.45))<1,"fader has fine control either side of unity");
+        for (const auto position : {0.0,.25,.5,.75,1.0})
+            check(std::abs(input->valueToProportionOfLength(input->proportionOfLengthToValue(position))-position)<.00001,
+                  "displayed fader taper and drag conversion are inverse");
     }
     if(output!=nullptr) {
         p.setActual("output",-3);
@@ -128,12 +145,12 @@ void pluginChecks(){
     const auto* dualButton=textButton("Dual Mono");
     const auto* msButton=textButton("M/S");
     check(stereoButton!=nullptr&&dualButton!=nullptr&&msButton!=nullptr
-          &&stereoButton->getX()>=450&&msButton->getRight()>=650
+          &&stereoButton->getX()>=430&&msButton->getRight()>=630
           &&stereoButton->getWidth()==dualButton->getWidth()&&dualButton->getWidth()==msButton->getWidth(),
           "mode buttons are equal width and aligned to the top right");
     check(textButton("Match Gain")==nullptr&&textButton("Calibrate")==nullptr,"automatic gain controls are absent");
     if(bypass!=nullptr) {
-        check(bypass->getBounds()==juce::Rectangle<int>(549,303,96,23),"bypass uses the bottom-right slot");
+        check(bypass->getBounds()==juce::Rectangle<int>(529,303,96,23),"bypass uses the bottom-right slot");
         p.setActual("bypass",1);
         check(bypass->getToggleState(),"host bypass updates the editor");
         p.setActual("bypass",0);
@@ -164,9 +181,9 @@ void pluginChecks(){
     secondProcessor.setStateInformation(data.getData(),static_cast<int>(data.getSize()));check(shared->getWidth()==zoomWidth,"loading project cannot override global zoom");
     p.listen.store(true);editor.reset();check(!p.listen.load(),"closing editor exits Listen");second.reset();
     check(shared->save(),"global zoom can be persisted");MixCompUISettings reloaded;check(reloaded.getWidth()==zoomWidth,"global zoom survives a new settings object");
-    auto settingsPath=MixCompUISettings::defaultFile();juce::XmlElement external("MixCompUI");external.setAttribute("width",884);settingsPath.replaceWithText(external.toString());shared->reload();check(shared->getWidth()==884,"another plugin process updates global zoom");
+    auto settingsPath=MixCompUISettings::defaultFile();juce::XmlElement external("MixCompUI");external.setAttribute("width",996);settingsPath.replaceWithText(external.toString());shared->reload();check(shared->getWidth()==zoomWidth,"legacy window width retains the same zoom factor");
+    external.setAttribute("width",884);external.setAttribute("baseWidth",mixcomp::editorWidth);settingsPath.replaceWithText(external.toString());shared->reload();check(shared->getWidth()==884,"another plugin process updates global zoom");
     shared->setWidth(mixcomp::editorWidth);shared->dispatchPendingMessages();shared->save();
-    check(mixcomp::meterText(-200)==juce::String::fromUTF8("−∞")&&mixcomp::meterText(-140)==juce::String::fromUTF8("−∞")&&mixcomp::meterText(-139)=="-139.0","meter silence and finite level boundary");
 }
 void curveMarkerChecks() {
     MixCompProcessor processor;
@@ -308,8 +325,38 @@ void presetChecks() {
 }
 
 void gainAndBypassChecks() {
+    const auto silence=-std::numeric_limits<float>::infinity();
+    check(mixcomp::signalMeterFraction(silence)==0&&mixcomp::signalMeterFraction(-200)==0
+          &&mixcomp::signalMeterFraction(24)==1&&mixcomp::signalMeterFraction(48)==1,
+          "signal meter spans silence to +24 dB");
+    check(mixcomp::signalMeterFraction(-110)>0&&mixcomp::signalMeterFraction(-110)<mixcomp::signalMeterFraction(-96),
+          "very low levels remain below the working range without a -60 dB cutoff");
+    check(mixcomp::signalMeterFraction(-30)>.7f&&mixcomp::signalMeterFraction(-18)>mixcomp::signalMeterFraction(-30),
+          "representative RMS and peak levels appear above unity fader position");
+    auto previousFraction=0.0f;
+    for (auto db=-199; db<=24; ++db) {
+        const auto fraction=mixcomp::signalMeterFraction(static_cast<float>(db));
+        if(fraction<=previousFraction) {check(false,"signal meter scale is strictly increasing");break;}
+        previousFraction=fraction;
+    }
+
     mixcomp::Parameters values;
     values.channels[0].ratio=1;
+
+    constexpr int sampleRate=48000, rmsSamples=sampleRate*3/10;
+    mixcomp::Engine stepEngine;
+    stepEngine.prepare(sampleRate,values);
+    std::vector<float> step(rmsSamples,.5f);
+    float* const stepChannels[]{step.data()};
+    stepEngine.process(stepChannels,1,rmsSamples);
+    const auto expectedStepRms=10.0*std::log10(.25*(-std::expm1(-1.0)));
+    check(std::abs(stepEngine.getMeter().inputRms-expectedStepRms)<.001
+          &&std::abs(stepEngine.getMeter().outputRms-expectedStepRms)<.001,
+          "input and output RMS reach 63.2 percent of steady-state power after 300 ms");
+    check(std::abs(stepEngine.getMeter().input-20.0*std::log10(.5))<.001
+          &&std::abs(stepEngine.getMeter().output-20.0*std::log10(.5))<.001,
+          "peak meters still respond fully to the signal step");
+
     values.channels[0].makeup=2;
     values.input=10;
     values.output=-6;
@@ -319,25 +366,28 @@ void gainAndBypassChecks() {
           "IN meter follows input trim before compression");
     check(std::abs(processed.meter.output-processed.meter.input+4)<.01f,
           "OUT meter includes manual Make Up and output trim");
+    const auto expectedRms=10.0*std::log10((.5*.5+.2*.2)*.25)+10.0;
+    check(std::abs(processed.meter.inputRms-expectedRms)<.01
+          &&std::abs(processed.meter.outputRms-processed.meter.inputRms+4)<.01f,
+          "RMS meters measure stereo mean power at the input and output trim points");
     values.bypass=true;
     const auto dry=render(values);
     check(std::abs(dry.meter.input-dry.meter.output)<.001f&&std::abs(dry.meter.input+6.0206)<.1f,
           "bypass meters follow the unchanged source and ignore both trims");
+    check(std::abs(dry.meter.inputRms-dry.meter.outputRms)<.001f&&std::abs(dry.meter.inputRms-expectedRms+10)<.01,
+          "bypass displays matching RMS levels from the original source");
     values.bypass=false;values.input=-24;values.output=-18;values.channels[0].makeup=0;
     const auto quiet=render(values);
     check(std::abs(quiet.meter.input+30.0206)<.1f&&std::abs(quiet.meter.output+48.0206)<.1f,
           "lowering IN and OUT lowers both meter bars by the corresponding trims");
-    mixcomp::MeterReadout readout;
-    readout.reset(-20);
-    readout.update(-15,100,true);readout.update(-7,100,true);readout.update(-12,199,true);
-    check(readout.value==-20,"numeric meter remains readable between updates");
-    readout.update(-10,1,true);
-    check(readout.value==-7,"numeric meter shows each 400 ms window peak");
-    readout.update(-30,400,true);
-    check(readout.value==-30,"numeric meter can fall on the following window");
-    readout.update(-30,1,false);
-    check(readout.value==-200,"numeric meter clears when processing stops");
-
+    MixCompProcessor processor;
+    for (const auto* id : {"input","output"}) {
+        const auto* parameter=processor.parameters.getParameter(id);
+        check(std::abs(parameter->convertFrom0to1(0)+24)<.001f&&std::abs(parameter->convertFrom0to1(1)-24)<.001f,
+              "gain parameter spans -24 to +24 dB");
+        check(parameter->convertTo0to1(0)==.5f&&std::abs(parameter->convertTo0to1(-12)-.25f)<.00001f,
+              "unity remains centered and legacy automation retains ordinary gain levels");
+    }
 }
 
 void hostChecks(const juce::String& path){
@@ -366,9 +416,10 @@ void hostChecks(const juce::String& path){
 }
 }
 int main(int argc,char** argv){
-    if(argc==3&&juce::String(argv[1])=="--resize-host"){juce::ScopedJuceInitialiser_GUI gui;return resizeHostChecks(juce::String::fromUTF8(argv[2]));}
-
     juce::ScopedJuceInitialiser_GUI gui;
+   #if JUCE_MAC
+    if(argc==3&&juce::String(argv[1])=="--resize-host") return resizeHostChecks(juce::String::fromUTF8(argv[2]));
+   #endif
     if(argc==3&&juce::String(argv[1])=="--host"){hostChecks(juce::String::fromUTF8(argv[2]));std::cout<<checks<<" host checks, "<<failures<<" failures\n";return failures?1:0;}
     if((argc==3||argc==4)&&(juce::String(argv[1])=="--snapshot"||juce::String(argv[1])=="--snapshot-ms")){
         MixCompProcessor p;if(juce::String(argv[1])=="--snapshot-ms"){p.setActual("mode",2);p.setActual("msLink",0);p.setActual("m.threshold",-25);p.setActual("s.threshold",-12);p.setActual("m.ratio",4);p.setActual("s.ratio",2);}p.prepareToPlay(48000,512);juce::AudioBuffer<float> b(2,512);juce::MidiBuffer m;

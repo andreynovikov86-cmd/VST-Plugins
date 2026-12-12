@@ -50,8 +50,11 @@ private:
     friend class MixCompLook;
     class GainSlider final : public juce::Slider {
     public:
-        GainSlider() : juce::Slider(juce::Slider::LinearVertical,juce::Slider::NoTextBox) {}
-        float peak=-200;
+        explicit GainSlider(bool leftMeter) : juce::Slider(juce::Slider::LinearVertical,juce::Slider::NoTextBox),isLeftMeter(leftMeter) {}
+        double proportionOfLengthToValue(double position) override;
+        double valueToProportionOfLength(double value) override;
+        const bool isLeftMeter;
+        float peak=-200,rms=-200;
     };
 
     void handleAsyncUpdate() override;
@@ -79,8 +82,7 @@ private:
     std::unique_ptr<juce::FileChooser> presetChooser;
     std::unique_ptr<juce::AlertWindow> renameDialog;
     juce::File displayedPreset;
-    GainSlider input,output;
-    mixcomp::MeterReadout inputReadout,outputReadout;
+    GainSlider input{true},output{false};
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttachment,outputAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
     std::array<float,2> needles{}, detectorLevels{-200,-200};

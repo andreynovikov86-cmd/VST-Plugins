@@ -79,6 +79,8 @@ void Engine::prepare(double sampleRate,const Parameters& p) {
     rate=std::clamp(sampleRate,8000.0,768000.0);parameters=p;
     parameterSmoothing=std::exp(-1.0/(.01*rate));modeSmoothing=std::exp(-1.0/(.01*rate));bypassSmoothing=std::exp(-1.0/(.005*rate));
     meterRelease=std::exp(-1.0/(.35*rate));
+    constexpr double meterRmsSeconds=.3;
+    rmsWeight=-std::expm1(-1.0/(meterRmsSeconds*rate));
     for(size_t i=0;i<branches.size();++i)branches[i].prepare(rate,p.channels[i]);
     setParameters(p);reset();ready=true;
 }
@@ -94,7 +96,7 @@ void Engine::reset() noexcept {
     for(auto& b:branches)b.reset();
     for(auto& w:modeWeight)w.value=w.target;
     inputGain.value=inputGain.target;outputGain.value=outputGain.target;bypass.value=bypass.target;listenMix.value=listenMix.target;
-    inputMeter=outputMeter=0;meter={};
+    inputMeter=outputMeter=inputMeanSquare=outputMeanSquare=0;meter={};
 }
 void Engine::process(float* const* audio,int channelCount,int samples,const float* const* side,int sideCount,bool forceBypass) noexcept {
     if(!ready||channelCount<1||audio==nullptr||samples<=0)return;
@@ -124,9 +126,16 @@ void Engine::process(float* const* audio,int channelCount,int samples,const floa
         const auto meteredL=l*(1-bypassMix)+originalL*bypassMix;
         const auto meteredR=r*(1-bypassMix)+originalR*bypassMix;
         inputMeter=std::max(std::max(std::abs(meteredL),std::abs(meteredR)),inputMeter*meterRelease);outputMeter=std::max(std::max(std::abs(outL),std::abs(outR)),outputMeter*meterRelease);
+        inputMeanSquare+=rmsWeight*(.5*(meteredL*meteredL+meteredR*meteredR)-inputMeanSquare);
+        outputMeanSquare+=rmsWeight*(.5*(outL*outL+outR*outR)-outputMeanSquare);
     }
-    if(desiredBypass>0&&bypass.value>0.99999) outputMeter=inputMeter;
+    if(desiredBypass>0&&bypass.value>0.99999) {
+        outputMeter=inputMeter;
+        outputMeanSquare=inputMeanSquare;
+    }
     meter.input=static_cast<float>(db(inputMeter));meter.output=static_cast<float>(db(outputMeter));
+    meter.inputRms=static_cast<float>(db(std::sqrt(inputMeanSquare)));
+    meter.outputRms=static_cast<float>(db(std::sqrt(outputMeanSquare)));
     const auto mode=static_cast<int>(parameters.mode);const auto first=mode==0?0:mode==1?1:3;
     for(size_t channel=0;channel<2;++channel) {
         const auto& branch=branches[static_cast<size_t>(first)+(mode==0?0:channel)];

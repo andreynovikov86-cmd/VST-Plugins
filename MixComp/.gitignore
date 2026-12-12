@@ -1,3 +1,4 @@
 build/
+build-windows/
 .DS_Store
 *.user
