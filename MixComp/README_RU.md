@@ -4,9 +4,9 @@
 
 **Автор Andrey Novikov** · [Все плагины](../README_RU.md)
 
-Стереокомпрессор для macOS 12 и новее, Apple Silicon. Форматы VST3 и Audio Unit.
+Стереокомпрессор для macOS 12 и новее на Apple Silicon (VST3 и Audio Unit) и Windows x64 (VST3).
 
-[**Скачать MixComp 0.2.19 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.19/MixComp-0.2.19-macOS-arm64.zip) · [Релиз](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.19)
+[**macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.19/MixComp-0.2.19-macOS-arm64.zip) · [**Windows x64**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.19/MixComp-0.2.19-Windows-x64.zip) · [Релиз MixComp 0.2.19](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.19)
 
 ![Интерфейс MixComp](docs/MixComp.png)
 
@@ -26,6 +26,8 @@ IN показывает уровень после входного усилен�
 
 ## Установка
 
+### macOS
+
 1. Закройте DAW и распакуйте ZIP, скачанный со страницы официального релиза GitHub по ссылке выше.
 2. Откройте `Install.command`. Он установит VST3 и AU в `~/Library/Audio/Plug-Ins/`. Если один из форматов уже установлен в `/Library/Audio/Plug-Ins/`, скрипт обновит эту копию на месте и при необходимости запросит пароль администратора.
 3. Откройте DAW и при необходимости повторите сканирование плагинов.
@@ -34,8 +36,14 @@ IN показывает уровень после входного усилен�
 
 Для ручной установки скопируйте `VST3/MixComp.vst3` в `~/Library/Audio/Plug-Ins/VST3/`, а `AU/MixComp.component` — в `~/Library/Audio/Plug-Ins/Components/`. Если формат уже установлен в `/Library/Audio/Plug-Ins/`, замените существующую копию там. Для каждого формата оставьте одну установленную копию.
 
+### Windows
+
+Закройте DAW, распакуйте ZIP для Windows x64 и скопируйте папку `MixComp.vst3` целиком в `C:\Program Files\Common Files\VST3`. Откройте DAW и при необходимости повторите сканирование VST3.
+
 ## Сборка
 
 Нужны Xcode Command Line Tools и CMake 3.22+. Выполните `bash scripts/build-macos.sh` из этой папки. CMake скачает закреплённый архив JUCE и проверит SHA-256. Для локального JUCE задайте `MIXCOMP_JUCE_PATH`. В архив релиза также включены исходники и JUCE для офлайн-сборки.
+
+Для Windows нужны CMake 3.22+ и Visual Studio 2022 с компонентом «Разработка классических приложений на C++». Выполните `./scripts/build-windows.ps1` в PowerShell из этой папки. Скрипт запустит тесты и проверит загрузку собранного VST3 в тестовом хосте.
 
 [Руководство](docs/MANUAL_RU.md) · [Лицензия](LICENSE.md)

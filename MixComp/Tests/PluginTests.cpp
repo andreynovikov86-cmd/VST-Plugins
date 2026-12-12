@@ -5,7 +5,9 @@
 #include <chrono>
 #include <limits>
 
+#if JUCE_MAC
 int resizeHostChecks(const juce::String&);
+#endif
 namespace {
 int failures=0,checks=0;
 void check(bool condition,const char* name){++checks;if(!condition){++failures;std::cerr<<"FAIL: "<<name<<'\n';}}
@@ -414,9 +416,10 @@ void hostChecks(const juce::String& path){
 }
 }
 int main(int argc,char** argv){
-    if(argc==3&&juce::String(argv[1])=="--resize-host"){juce::ScopedJuceInitialiser_GUI gui;return resizeHostChecks(juce::String::fromUTF8(argv[2]));}
-
     juce::ScopedJuceInitialiser_GUI gui;
+   #if JUCE_MAC
+    if(argc==3&&juce::String(argv[1])=="--resize-host") return resizeHostChecks(juce::String::fromUTF8(argv[2]));
+   #endif
     if(argc==3&&juce::String(argv[1])=="--host"){hostChecks(juce::String::fromUTF8(argv[2]));std::cout<<checks<<" host checks, "<<failures<<" failures\n";return failures?1:0;}
     if((argc==3||argc==4)&&(juce::String(argv[1])=="--snapshot"||juce::String(argv[1])=="--snapshot-ms")){
         MixCompProcessor p;if(juce::String(argv[1])=="--snapshot-ms"){p.setActual("mode",2);p.setActual("msLink",0);p.setActual("m.threshold",-25);p.setActual("s.threshold",-12);p.setActual("m.ratio",4);p.setActual("s.ratio",2);}p.prepareToPlay(48000,512);juce::AudioBuffer<float> b(2,512);juce::MidiBuffer m;

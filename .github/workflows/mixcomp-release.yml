@@ -1,7 +1,12 @@
-name: MixComp macOS release
+name: MixComp build and release
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/mixcomp-release.yml'
+      - 'MixComp/**'
   push:
     branches: [main]
     paths:
@@ -9,14 +14,52 @@ on:
       - 'MixComp/**'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: mixcomp-release
+  group: mixcomp-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  windows:
+    name: Windows x64 VST3
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test Windows x64 VST3
+        shell: pwsh
+        run: ./MixComp/scripts/build-windows.ps1
+      - name: Package Windows VST3
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path MixComp/CMakeLists.txt -Pattern '^project\(MixComp VERSION ([\d.]+) ' | Select-Object -First 1
+          if (-not $versionLine) { throw 'MixComp version not found' }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $bundle = 'MixComp/build-windows/MixComp_artefacts/Release/VST3/MixComp.vst3'
+          $package = "MixComp-$version-Windows-x64"
+          $stage = Join-Path $env:RUNNER_TEMP $package
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -LiteralPath $bundle -Destination $stage -Recurse
+          Copy-Item -Path MixComp/README.md, MixComp/README_RU.md, MixComp/LICENSE.md -Destination $stage
+          $archive = Join-Path $env:RUNNER_TEMP "$package.zip"
+          Compress-Archive -LiteralPath $stage -DestinationPath $archive
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $package.zip`n" | Set-Content -LiteralPath "$archive.sha256" -Encoding ascii -NoNewline
+      - name: Upload Windows ZIP and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: MixComp-Windows-x64
+          path: |
+            ${{ runner.temp }}/MixComp-*-Windows-x64.zip
+            ${{ runner.temp }}/MixComp-*-Windows-x64.zip.sha256
+          if-no-files-found: error
+
   release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: windows
+    permissions:
+      contents: write
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -57,7 +100,12 @@ jobs:
           shasum -a 256 "$package.zip" > "$package.zip.sha256"
           echo "MIXCOMP_VERSION=$version" >> "$GITHUB_ENV"
           echo "MIXCOMP_ARCHIVE=$RUNNER_TEMP/$package.zip" >> "$GITHUB_ENV"
-      - name: Attach verified package to release
+      - name: Download verified Windows ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: MixComp-Windows-x64
+          path: ${{ runner.temp }}/mixcomp-windows-release
+      - name: Attach verified packages to release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -73,18 +121,22 @@ jobs:
             cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
           ![MixComp](https://raw.githubusercontent.com/andreynovikov86-cmd/VST-Plugins/main/MixComp/docs/MixComp.png)
 
-          Stereo, Dual Mono and Mid/Side compressor by Andrey Novikov for macOS 12+ on Apple Silicon.
+          Stereo, Dual Mono and Mid/Side compressor by Andrey Novikov for macOS 12+ on Apple Silicon and Windows x64.
 
           The IN and OUT meters use 300 ms RMS smoothing, with cyan RMS caps and gray peak marks. The bracket-shaped faders have a separate ±24 dB range and show their current gain below the IN and OUT labels.
 
           Download the macOS ARM64 ZIP for VST3, AU and complete source with the offline JUCE archive. Quit your DAW, extract the ZIP and open Install.command to install or update both formats. The installer locally clears quarantine from the two MixComp bundles. The bundles use ad-hoc signatures and have not been notarized by Apple.
 
+          On Windows, extract the Windows x64 ZIP and copy the complete MixComp.vst3 folder to C:\Program Files\Common Files\VST3, then rescan in your DAW.
+
           [English guide](https://github.com/andreynovikov86-cmd/VST-Plugins/tree/main/MixComp) · [Русское руководство](https://github.com/andreynovikov86-cmd/VST-Plugins/blob/main/MixComp/README_RU.md)
           NOTES
-            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "MixComp $MIXCOMP_VERSION · macOS Apple Silicon" --notes-file "$RUNNER_TEMP/release-notes.md" --repo "$GITHUB_REPOSITORY"
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "MixComp $MIXCOMP_VERSION · macOS and Windows" --notes-file "$RUNNER_TEMP/release-notes.md" --repo "$GITHUB_REPOSITORY"
           else
             cat "$RUNNER_TEMP/release-check-error" >&2
             exit 1
           fi
-          gh release upload "$tag" "$MIXCOMP_ARCHIVE" "$MIXCOMP_ARCHIVE.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          windows_zip="$RUNNER_TEMP/mixcomp-windows-release/MixComp-$MIXCOMP_VERSION-Windows-x64.zip"
+          (cd "$(dirname "$windows_zip")" && shasum -a 256 -c "$(basename "$windows_zip").sha256")
+          gh release upload "$tag" "$MIXCOMP_ARCHIVE" "$MIXCOMP_ARCHIVE.sha256" "$windows_zip" "$windows_zip.sha256" --clobber --repo "$GITHUB_REPOSITORY"
           gh release edit "$tag" --draft=false --repo "$GITHUB_REPOSITORY"

@@ -188,7 +188,9 @@ juce::Result MixCompProcessor::renameUserPreset(const juce::File& source,const j
         return juce::Result::fail(errno==EEXIST?"A preset with that name already exists.":"The preset could not be renamed.");
    #else
     std::error_code error;
-    std::filesystem::create_hard_link(source.getFullPathName().toRawUTF8(),target.getFullPathName().toRawUTF8(),error);
+    std::filesystem::create_hard_link(
+        std::filesystem::u8path(source.getFullPathName().toRawUTF8()),
+        std::filesystem::u8path(target.getFullPathName().toRawUTF8()),error);
     if(error)
         return juce::Result::fail(error==std::errc::file_exists?"A preset with that name already exists.":"The preset could not be renamed.");
     if(!source.deleteFile()) {
