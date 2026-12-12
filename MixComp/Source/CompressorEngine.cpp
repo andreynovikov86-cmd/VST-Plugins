@@ -79,7 +79,8 @@ void Engine::prepare(double sampleRate,const Parameters& p) {
     rate=std::clamp(sampleRate,8000.0,768000.0);parameters=p;
     parameterSmoothing=std::exp(-1.0/(.01*rate));modeSmoothing=std::exp(-1.0/(.01*rate));bypassSmoothing=std::exp(-1.0/(.005*rate));
     meterRelease=std::exp(-1.0/(.35*rate));
-    rmsWeight=-std::expm1(-1.0/(.1*rate));
+    constexpr double meterRmsSeconds=.3;
+    rmsWeight=-std::expm1(-1.0/(meterRmsSeconds*rate));
     for(size_t i=0;i<branches.size();++i)branches[i].prepare(rate,p.channels[i]);
     setParameters(p);reset();ready=true;
 }

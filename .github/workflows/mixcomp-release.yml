@@ -75,7 +75,7 @@ jobs:
 
           Stereo, Dual Mono and Mid/Side compressor by Andrey Novikov for macOS 12+ on Apple Silicon.
 
-          The slimmer IN and OUT strips show RMS and peak separately. Faders run from −24 to +24 dB, with finer adjustment around the center and the current gain shown below.
+          The IN and OUT meters use 300 ms RMS smoothing, with cyan RMS caps and gray peak marks. The bracket-shaped faders have a separate ±24 dB range and show their current gain below the IN and OUT labels.
 
           Download the macOS ARM64 ZIP for VST3, AU and complete source with the offline JUCE archive. Quit your DAW, extract the ZIP and open Install.command to install or update both formats. The installer locally clears quarantine from the two MixComp bundles. The bundles use ad-hoc signatures and have not been notarized by Apple.
 

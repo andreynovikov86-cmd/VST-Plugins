@@ -6,11 +6,11 @@ const juce::Colour background{0xff1b1d20}, panel{0xff23262a}, display{0xff141719
 const juce::Colour text{0xffeceeee}, muted{0xffa7afb4}, grid{0xff2c3236}, accent{0xff49def2};
 const juce::Colour track{0xff465057}, selected{0xff20363c};
 constexpr int panelWidth=mixcomp::editorWidth-22;
-constexpr int gainReadoutHeight=15;
+constexpr int gainReadoutHeight=12;
 constexpr double gainTaper=1.8;
 const juce::Rectangle<float> displayBounds{11,50,panelWidth,146}, curveBounds{469,87,102,98};
 const juce::Rectangle<int> modeBounds{mixcomp::editorWidth-212,13,201,24}, channelBounds{mixcomp::editorWidth-308,13,60,24};
-const std::array<juce::Rectangle<int>,2> gaugeBounds{{{584,75,24,115},{608,75,24,115}}};
+const std::array<juce::Rectangle<int>,2> gaugeBounds{{{584,69,24,121},{608,69,24,121}}};
 
 juce::Font font(float size,bool bold=false) {
     return juce::Font(juce::FontOptions(size,bold?juce::Font::bold:juce::Font::plain));
@@ -94,7 +94,7 @@ juce::Slider::SliderLayout MixCompLook::getSliderLayout(juce::Slider& slider) {
     if(slider.getComponentID()=="filter")
         return {{0,1,25,25},{26,13,bounds.getWidth()-26,13}};
     if(dynamic_cast<MixCompEditor::GainSlider*>(&slider)!=nullptr)
-        return {bounds.withTrimmedBottom(gainReadoutHeight),{}};
+        return {bounds.withTrimmedTop(gainReadoutHeight),{}};
     return juce::LookAndFeel_V4::getSliderLayout(slider);
 }
 void MixCompLook::drawComboBox(juce::Graphics& g,int width,int height,bool,int,int,int,int,juce::ComboBox& box) {
@@ -137,10 +137,11 @@ void MixCompLook::drawLinearSlider(juce::Graphics& g,int x,int y,int width,int h
     }
     const auto cx=static_cast<float>(x)+static_cast<float>(width)*.5f;
     constexpr float trackWidth=3.5f;
+    constexpr float handleHalfHeight=4.5f;
     const auto top=static_cast<float>(y)+2;
     const auto bottom=static_cast<float>(y+height)-2;
     const auto levelY=[top,bottom](float db) {
-        return juce::jmap(juce::jlimit(-60.0f,24.0f,db),-60.0f,24.0f,bottom,top);
+        return juce::jmap(mixcomp::signalMeterFraction(db),bottom,top);
     };
     const auto rmsY=levelY(meter->rms);
     const auto peakY=levelY(meter->peak);
@@ -162,15 +163,26 @@ void MixCompLook::drawLinearSlider(juce::Graphics& g,int x,int y,int width,int h
         g.fillRect(cx-trackWidth*.5f,peakY-.5f,trackWidth,1.0f);
     }
 
-    const auto handleY=juce::jmap(position,static_cast<float>(y),static_cast<float>(y+height),top,bottom);
+    const auto handleY=juce::jmap(position,static_cast<float>(y),static_cast<float>(y+height),
+                                 top+handleHalfHeight,bottom-handleHalfHeight);
+    constexpr float side=4.5f, inner=2.5f;
+    juce::Path handle;
+    handle.startNewSubPath(cx-inner,handleY-handleHalfHeight);
+    handle.lineTo(cx-side,handleY-handleHalfHeight);
+    handle.lineTo(cx-side,handleY+handleHalfHeight);
+    handle.lineTo(cx-inner,handleY+handleHalfHeight);
+    handle.startNewSubPath(cx+inner,handleY-handleHalfHeight);
+    handle.lineTo(cx+side,handleY-handleHalfHeight);
+    handle.lineTo(cx+side,handleY+handleHalfHeight);
+    handle.lineTo(cx+inner,handleY+handleHalfHeight);
     g.setColour(display);
-    g.fillRoundedRectangle(cx-8,handleY-2,16,4,1.5f);
-    g.setColour(text);
-    g.fillRoundedRectangle(cx-7,handleY-1,14,2,1);
+    g.strokePath(handle,juce::PathStrokeType(2.5f));
+    g.setColour(slider.isMouseOverOrDragging()?text:muted.brighter(.22f));
+    g.strokePath(handle,juce::PathStrokeType(1.1f));
 
     g.setFont(font(10));
     g.setColour(muted);
-    g.drawText(slider.getTextFromValue(slider.getValue()),x,y+height,width,gainReadoutHeight,juce::Justification::centred);
+    g.drawText(slider.getTextFromValue(slider.getValue()),x,y-gainReadoutHeight,width,gainReadoutHeight,juce::Justification::centred);
 }
 
 void MixCompLook::drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour&,bool over,bool down) {
@@ -671,8 +683,8 @@ void MixCompEditor::paint(juce::Graphics& g) {
     g.setFont(font(10,true));
     g.setColour(text);
     g.drawText("Curve",470,59,95,16,juce::Justification::centredLeft);
-    g.drawText("IN",gaugeBounds[0].withY(59).withHeight(16),juce::Justification::centred);
-    g.drawText("OUT",gaugeBounds[1].withY(59).withHeight(16),juce::Justification::centred);
+    g.drawText("IN",gaugeBounds[0].withY(55).withHeight(14),juce::Justification::centred);
+    g.drawText("OUT",gaugeBounds[1].withY(55).withHeight(14),juce::Justification::centred);
     g.setFont(font(9));
     g.setColour(muted);
     g.drawText("SC",20,303,20,23,juce::Justification::centredLeft);

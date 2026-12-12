@@ -12,6 +12,20 @@ inline float meterBlend(float blendAt30Hz,double elapsedMs) noexcept {
     return static_cast<float>(-std::expm1(std::log1p(-blendAt30Hz)*elapsedMs*.03));
 }
 
+inline float signalMeterFraction(float db) noexcept {
+    constexpr float ceiling=24.0f;
+    constexpr float quietLevel=-96.0f;
+    constexpr float quietFraction=.12f;
+    constexpr float shape=1.65f;
+    constexpr float span=ceiling-quietLevel;
+    constexpr float tailLength=quietFraction*span/((1.0f-quietFraction)*shape);
+    // The engine reports -200 dB for digital silence. Expand the working levels above the quiet tail.
+    if(std::isnan(db)||db<=-200.0f) return 0.0f;
+    if(db<quietLevel) return quietFraction*std::exp((db-quietLevel)/tailLength);
+    const auto distance=(ceiling-std::min(db,ceiling))/span;
+    return 1.0f-(1.0f-quietFraction)*std::pow(distance,shape);
+}
+
 }
 
 // UI-only preferences. Never called from the audio thread or stored in presets.

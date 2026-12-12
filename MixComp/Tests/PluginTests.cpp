@@ -103,8 +103,15 @@ void pluginChecks(){
     };
     auto* input=dynamic_cast<juce::Slider*>(child("Input Gain"));
     auto* output=dynamic_cast<juce::Slider*>(child("Output Gain"));
-    check(input!=nullptr&&output!=nullptr&&input->getHeight()==115&&output->getHeight()==115,
-          "IN and OUT include the full-height meter and lower gain readout");
+    check(input!=nullptr&&output!=nullptr&&input->getY()==69&&output->getY()==69
+          &&input->getBottom()==190&&output->getBottom()==190,
+          "IN and OUT include the meter and upper gain readout");
+    for (auto* fader : {input,output}) {
+        if(fader==nullptr) continue;
+        const auto track=fader->getLookAndFeel().getSliderLayout(*fader).sliderBounds;
+        check(track.getY()==12&&track.getBottom()==fader->getHeight(),
+              "gain readout reserves space above the track");
+    }
     if(input!=nullptr) {
         input->setValue(4,juce::sendNotificationSync);
         check(std::abs(p.readParameters().input-4)<.01f,"IN meter drives the original input parameter");
@@ -316,8 +323,38 @@ void presetChecks() {
 }
 
 void gainAndBypassChecks() {
+    const auto silence=-std::numeric_limits<float>::infinity();
+    check(mixcomp::signalMeterFraction(silence)==0&&mixcomp::signalMeterFraction(-200)==0
+          &&mixcomp::signalMeterFraction(24)==1&&mixcomp::signalMeterFraction(48)==1,
+          "signal meter spans silence to +24 dB");
+    check(mixcomp::signalMeterFraction(-110)>0&&mixcomp::signalMeterFraction(-110)<mixcomp::signalMeterFraction(-96),
+          "very low levels remain below the working range without a -60 dB cutoff");
+    check(mixcomp::signalMeterFraction(-30)>.7f&&mixcomp::signalMeterFraction(-18)>mixcomp::signalMeterFraction(-30),
+          "representative RMS and peak levels appear above unity fader position");
+    auto previousFraction=0.0f;
+    for (auto db=-199; db<=24; ++db) {
+        const auto fraction=mixcomp::signalMeterFraction(static_cast<float>(db));
+        if(fraction<=previousFraction) {check(false,"signal meter scale is strictly increasing");break;}
+        previousFraction=fraction;
+    }
+
     mixcomp::Parameters values;
     values.channels[0].ratio=1;
+
+    constexpr int sampleRate=48000, rmsSamples=sampleRate*3/10;
+    mixcomp::Engine stepEngine;
+    stepEngine.prepare(sampleRate,values);
+    std::vector<float> step(rmsSamples,.5f);
+    float* const stepChannels[]{step.data()};
+    stepEngine.process(stepChannels,1,rmsSamples);
+    const auto expectedStepRms=10.0*std::log10(.25*(-std::expm1(-1.0)));
+    check(std::abs(stepEngine.getMeter().inputRms-expectedStepRms)<.001
+          &&std::abs(stepEngine.getMeter().outputRms-expectedStepRms)<.001,
+          "input and output RMS reach 63.2 percent of steady-state power after 300 ms");
+    check(std::abs(stepEngine.getMeter().input-20.0*std::log10(.5))<.001
+          &&std::abs(stepEngine.getMeter().output-20.0*std::log10(.5))<.001,
+          "peak meters still respond fully to the signal step");
+
     values.channels[0].makeup=2;
     values.input=10;
     values.output=-6;

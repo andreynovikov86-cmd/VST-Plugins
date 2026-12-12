@@ -6,7 +6,7 @@
 
 A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 
-[**Download MixComp 0.2.15 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.15/MixComp-0.2.15-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.15)
+[**Download MixComp 0.2.19 · macOS Apple Silicon**](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/download/mixcomp-v0.2.19/MixComp-0.2.19-macOS-arm64.zip) · [Release notes](https://github.com/andreynovikov86-cmd/VST-Plugins/releases/tag/mixcomp-v0.2.19)
 
 ![MixComp interface](docs/MixComp.png)
 
@@ -22,7 +22,7 @@ A stereo compressor for macOS 12 or later on Apple Silicon. VST3 and Audio Unit.
 
 ## Metering
 
-IN shows the level after Input gain and before compression. OUT shows the actual output after compression, Make Up, Mix and Output gain. Bypass passes the original signal unchanged and both meters show that source. Gray bars show RMS with a turquoise line at the top. A short gray marker shows the peak. The number below each meter shows the fader gain, from −24 to +24 dB, with 0 dB at the center and finer control near 0 dB.
+IN shows the level after Input gain and before compression. OUT shows the actual output after compression, Make Up, Mix and Output gain. Bypass passes the original signal unchanged and both meters show that source. Gray bars show RMS with a 300 ms time constant and a turquoise line at the top. A short gray marker shows the peak. The signal meters run from −∞ to +24 dB and give working levels more space. The fader brackets have their own ±24 dB range, with 0 dB at the center and finer adjustment near 0 dB. The number beneath each IN/OUT label shows the current fader gain.
 
 ## Install
 
