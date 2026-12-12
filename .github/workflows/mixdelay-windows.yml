@@ -1,0 +1,96 @@
+name: MixDelay Windows x64 release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mixdelay-windows.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mixdelay-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.package.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify JUCE 9.0.3
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP JUCE.tar.gz
+          curl.exe --fail --location --retry 3 'https://github.com/juce-framework/JUCE/archive/refs/tags/9.0.3.tar.gz' -o $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = 'a81e5508b8a0efa483917794ebeaff56aed3075730c405a947734413f40c1aba'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'JUCE checksum mismatch' }
+          tar.exe -xzf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and run regression tests
+        shell: pwsh
+        run: |
+          $juce = Join-Path $env:RUNNER_TEMP JUCE-9.0.3
+          cmake -S MixDelay -B MixDelay/build -G "Visual Studio 17 2022" -A x64 "-DMIXDELAY_JUCE_PATH=$juce" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build MixDelay/build --config Release --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir MixDelay/build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Load and render audio through the built Windows VST3
+        shell: pwsh
+        run: |
+          $juce = Join-Path $env:RUNNER_TEMP JUCE-9.0.3
+          cmake -S MixDelay/ValidationHost -B host-build -G "Visual Studio 17 2022" -A x64 "-DMIXDELAY_JUCE_PATH=$juce" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build host-build --config Release --target MixDelayHost --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = Join-Path $env:GITHUB_WORKSPACE 'MixDelay/build/MixDelay_artefacts/Release/VST3/MixDelay.vst3'
+          & 'host-build/MixDelayHost_artefacts/Release/MixDelayHost.exe' $bundle (Join-Path $env:RUNNER_TEMP audio)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package verified x64 binaries and offline sources
+        id: package
+        shell: pwsh
+        run: |
+          python MixDelay/scripts/package-windows.py (Join-Path $env:RUNNER_TEMP JUCE.tar.gz) dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $revision = (Get-Content MixDelay/REVISION -Raw).Trim()
+          "tag=mixdelay-v0.1.2-$revision" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MixDelay-Windows-x64
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MixDelay-Windows-x64
+          path: dist
+      - name: Add Windows downloads to the MixDelay release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          shasum -a 256 -c ./*.sha256
+          existing="$(gh release view "$RELEASE_TAG" --json assets,isDraft)"
+          jq -e '.isDraft == false' <<< "$existing" >/dev/null
+          for file in *.zip *.sha256; do
+            if jq -e --arg name "$file" '.assets | any(.name == $name)' <<< "$existing" >/dev/null; then
+              echo "Published asset preserved: $file"
+            else
+              gh release upload "$RELEASE_TAG" "$file"
+            fi
+          done

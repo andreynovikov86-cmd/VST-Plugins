@@ -1,7 +1,13 @@
 #include "UserPresets.h"
 juce::File MixDelayUserPresets::defaultDirectory(){
     const auto isolated=juce::SystemStats::getEnvironmentVariable("MIXDELAY_PRESETS_DIR",{});
-    return isolated.isNotEmpty()?juce::File(isolated):juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Application Support/MixDelay/Presets");
+    if(isolated.isNotEmpty())return juce::File(isolated);
+    const auto appData=juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
+   #if JUCE_WINDOWS
+    return appData.getChildFile("MixDelay/Presets");
+   #else
+    return appData.getChildFile("Application Support/MixDelay/Presets");
+   #endif
 }
 bool MixDelayUserPresets::validId(const juce::String& id) const {return id.length()==32&&id.containsOnly("0123456789abcdef");}
 std::vector<MixDelayUserPresets::Entry> MixDelayUserPresets::list() const {

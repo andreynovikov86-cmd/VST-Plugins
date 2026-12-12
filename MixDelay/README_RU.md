@@ -41,6 +41,12 @@ Developer ID и нотарификация Apple — отдельный след
 
 Локально пройдены шесть групп регрессии, настоящий редактор, native AU render, аудио/состояние готового VST3 и 983 проверки его размера. Tap проверен на 21 сочетании нот/ритмов при четырёх темпах, быстрых нажатиях и восстановлении проекта.
 
+## Windows x64
+
+Закройте DAW и распакуйте Windows ZIP из релиза. Скопируйте папку `VST3/MixDelay.vst3` целиком в `C:\Program Files\Common Files\VST3` и обновите список плагинов в DAW. Для работы без DAW запустите `Standalone/MixDelay.exe`. Пользовательские пресеты хранятся в `%APPDATA%\MixDelay\Presets`.
+
+Для сборки установите CMake и Visual Studio 2022 с компонентом «Разработка классических приложений на C++». Распакуйте `third_party/JUCE.tar.gz` из комплекта и укажите папку JUCE в `MIXDELAY_JUCE_PATH`. Настройте CMake с `-A x64`, соберите с `--config Release` и запустите `ctest --test-dir build -C Release --output-on-failure`.
+
 ## Лицензия
 
 GNU AGPL v3 or later. [LICENSE.txt](LICENSE.txt), [лицензия JUCE](third_party/JUCE-LICENSE.md).

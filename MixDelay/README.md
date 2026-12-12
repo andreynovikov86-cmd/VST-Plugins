@@ -41,6 +41,12 @@ Install Xcode Command Line Tools and CMake 3.22+. Run `bash scripts/build-macos.
 
 Local validation passed six regression suites, the real editor, native AU rendering, built VST3 audio/state checks and 983 VST3 resizing checks. Tap checks cover all 21 note/rhythm combinations at four project tempos, rapid free taps and project recall. Details of the binary host are in [ValidationHost](ValidationHost/README.md).
 
+## Windows x64
+
+Quit your DAW and extract the Windows ZIP from the release. Copy the entire `VST3/MixDelay.vst3` folder into `C:\Program Files\Common Files\VST3` and rescan plugins. Run `Standalone/MixDelay.exe` to use MixDelay without a DAW. Windows user presets are stored in `%APPDATA%\MixDelay\Presets`.
+
+To build on Windows, install CMake and Visual Studio 2022 with Desktop development with C++. Extract the included `third_party/JUCE.tar.gz` and set `MIXDELAY_JUCE_PATH` to the extracted JUCE directory. Configure CMake with `-A x64`, build with `--config Release`, then run `ctest --test-dir build -C Release --output-on-failure`.
+
 ## License
 
 GNU AGPL v3 or later. See [LICENSE.txt](LICENSE.txt) and [JUCE license](third_party/JUCE-LICENSE.md).

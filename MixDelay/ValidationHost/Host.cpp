@@ -41,14 +41,18 @@ void writeWav(const juce::File& file,const Stereo& data){
     std::unique_ptr<juce::AudioFormatWriter> writer(format.createWriterFor(stream.release(),48000,2,24,{},0));require(writer!=nullptr,"WAV writer");
     const float* channels[]{data[0].data(),data[1].data()};require(writer->writeFromFloatArrays(channels,2,static_cast<int>(data[0].size())),"WAV write");
 }
+#if JUCE_MAC
 int resizeHostChecks(const juce::String&);
 juce::AudioProcessorEditor* nativePluginEditor(juce::AudioProcessorEditor&);
+#endif
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI init;
     try {
         require(argc==3,"Usage: MixDelayHost ABSOLUTE_VST3_PATH OUTPUT_DIRECTORY");
         const auto pluginPath=juce::String::fromUTF8(argv[1]);
+#if JUCE_MAC
         if(juce::String::fromUTF8(argv[2])=="--resize")return resizeHostChecks(pluginPath);
+#endif
         juce::VST3PluginFormat format;juce::OwnedArray<juce::PluginDescription> types;
         format.findAllTypesForFile(types,pluginPath);require(types.size()==1,"VST3 discovery must return one processor");
         juce::String error;auto plugin=format.createInstanceFromDescription(*types[0],48000,512,error);
@@ -124,6 +128,7 @@ int main(int argc,char** argv){
         base(p);numeric(p,"Time L",300);numeric(p,"Feedback",50);choice(p,"Stereo mode",2);choice(p,"Character",2);out=render(p,pairSource,48000,127);writeWav(output.getChildFile("11_PingPong_Plex_FB50.wav"),out);
         {base(p);head.bpm=150;choice(p,"Sync",1);choice(p,"Note L",3);choice(p,"Rhythm L",1);render(p,impulse(512),48000,512);
          auto editor=std::unique_ptr<juce::AudioProcessorEditor>(p.createEditorAndMakeActive());require(editor!=nullptr,"VST3 editor opens");editor->setSize(760,460);
+#if JUCE_MAC
          if(juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()!=nullptr){auto* inner=nativePluginEditor(*editor);require(inner!=nullptr,"native plugin editor attached");auto* surface=inner->getChildComponent(0);require(surface!=nullptr,"native editor canvas exists");juce::TextButton* sync=nullptr;
          for(int i=0;i<surface->getNumChildComponents();++i)if(auto* button=dynamic_cast<juce::TextButton*>(surface->getChildComponent(i)))if(button->getButtonText()=="Sync")sync=button;
          require(sync!=nullptr,"hosted Sync button exists");sync->setToggleState(false,juce::dontSendNotification);sync->onClick();render(p,impulse(512),48000,512);near(parameter(p,"Time L")->getValue(),parameter(p,"Time L")->getValueForText("300"),.0001f,"hosted Sync off retains dotted note at actual project tempo");
@@ -138,7 +143,9 @@ int main(int argc,char** argv){
          sync->setToggleState(true,juce::dontSendNotification);sync->onClick();tap->onClick();juce::MessageManager::getInstance()->runDispatchLoopUntil(200);tap->onClick();render(p,impulse(512),48000,512);require(parameter(p,"Sync")->getValue()>.5f,"hosted synced Tap keeps Sync on");near(parameter(p,"Note L")->getValue(),3.f/6,.0001f,"hosted Tap snaps to eighth at 150 BPM");near(parameter(p,"Rhythm L")->getValue(),0,.0001f,"hosted Tap selects straight rhythm");
          std::cout<<"PASS hosted Time double-click ms/note entry, rapid free Tap and synced division Tap at 150 BPM\n";}
 
-         else std::cout<<"SKIP native wrapper control audit: no desktop display; rerun with desktop access\n";}
+         else std::cout<<"SKIP native wrapper control audit: no desktop display; rerun with desktop access\n";
+#endif
+        }
         p.setPlayHead(nullptr);p.releaseResources();
         std::cout<<"PASS: VST3 binary discovery, audio, host BPM, dotted/triplet, manual fallback, state, output, bypass, editor; comparison WAV files written\n";
         return 0;
